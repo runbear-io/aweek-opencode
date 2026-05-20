@@ -4,14 +4,14 @@
  * Sub-AC 5 of the Slack-aweek integration seed. The factory wires
  * {@link ProjectClaudeBackend} to the disk-backed slack-thread-store so:
  *
- *   - First message in a Slack thread spawns Claude with NO `--resume`.
+ *   - First message in a Slack thread spawns Claude with NO `--session`.
  *   - The CLI's `system init` `session_id` is captured.
  *   - The captured id is persisted under
  *     `<projectRoot>/.aweek/channels/slack/threads/<encoded>.json`
  *     alongside a `lastUsedAt` epoch-ms.
  *   - Second message in the SAME thread is constructed with that id
  *     pre-loaded (rehydration path) and the spawn helper emits
- *     `--resume <sessionId>` in its argv.
+ *     `--session <sessionId>` in its argv.
  *   - A persisted record older than 24h is evicted by the store's
  *     lazy-GC sweep, so a returning user effectively starts fresh.
  *
@@ -170,7 +170,7 @@ function deferred<T>(): {
 }
 
 describe('createPersistedSlackBackend — first message persists session_id', () => {
-  it('spawns Claude with NO --resume and writes the captured session_id to disk', async () => {
+  it('spawns Claude with NO --session and writes the captured session_id to disk', async () => {
     const projectRoot = await tempProjectRoot();
     try {
       const fixedNow = 1_700_000_000_000;
@@ -199,12 +199,12 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
       // Stream completed cleanly.
       assert.equal(events[events.length - 1].type, 'done');
 
-      // Argv check — the first turn MUST omit --resume.
+      // Argv check — the first turn MUST omit --session.
       const call = spawnFn.lastCall();
       assert.ok(call, 'spawn must have been called');
       assert.ok(
-        !call.args.includes('--resume'),
-        'first turn MUST NOT include --resume',
+        !call.args.includes('--session'),
+        'first turn MUST NOT include --session',
       );
       assert.equal(call.opts.cwd, projectRoot);
 
@@ -247,14 +247,14 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
     }
   });
 
-  it('rehydrates a fresh persisted record and emits --resume on the second turn', async () => {
+  it('rehydrates a fresh persisted record and emits --session on the second turn', async () => {
     const projectRoot = await tempProjectRoot();
     try {
       const t0 = 1_700_000_000_000;
 
       // First turn: cold start.
       const spawn1 = createMockSpawn({
-        stdoutLines: [systemInitLine('sess_resume_me'), resultLine()],
+        stdoutLines: [systemInitLine('sess_session_me'), resultLine()],
       });
       const persisted1 = deferred<unknown>();
       const backend1 = await createPersistedSlackBackend({
@@ -267,14 +267,14 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
       await drain(backend1.sendMessage('first'));
       const call1 = spawn1.lastCall();
       assert.ok(call1);
-      assert.ok(!call1.args.includes('--resume'), 'first turn omits --resume');
+      assert.ok(!call1.args.includes('--session'), 'first turn omits --session');
 
       // Wait for the first-turn persistence to settle on disk.
       await persisted1.promise;
 
       // Second turn: factory must rehydrate from disk.
       const spawn2 = createMockSpawn({
-        stdoutLines: [systemInitLine('sess_resume_me'), resultLine()],
+        stdoutLines: [systemInitLine('sess_session_me'), resultLine()],
       });
       const persisted2 = deferred<unknown>();
       const backend2 = await createPersistedSlackBackend({
@@ -287,15 +287,15 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
 
       // Backend MUST be pre-populated with the persisted id BEFORE we
       // even send the second message.
-      assert.equal(backend2.getClaudeSessionId(), 'sess_resume_me');
+      assert.equal(backend2.getClaudeSessionId(), 'sess_session_me');
 
       await drain(backend2.sendMessage('second'));
 
       const call2 = spawn2.lastCall();
       assert.ok(call2);
-      const resumeIdx = call2.args.indexOf('--resume');
-      assert.ok(resumeIdx >= 0, 'second turn MUST include --resume');
-      assert.equal(call2.args[resumeIdx + 1], 'sess_resume_me');
+      const sessionIdx = call2.args.indexOf('--session');
+      assert.ok(sessionIdx >= 0, 'second turn MUST include --session');
+      assert.equal(call2.args[sessionIdx + 1], 'sess_session_me');
 
       // The second turn ALSO bumped `lastUsedAt` on disk so the 24h
       // TTL is measured from the most recent activity, not the first
@@ -313,11 +313,11 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
     }
   });
 
-  it('reuses the same backend across turns: turn 2 carries --resume and bumps lastUsedAt', async () => {
+  it('reuses the same backend across turns: turn 2 carries --session and bumps lastUsedAt', async () => {
     // AC 6: agentchannels' BackendRegistry caches the Backend per Slack
     // thread, so subsequent Slack messages call `sendMessage()` again on
     // the SAME instance. The in-memory `claudeSessionId` mirror (set by
-    // the first turn's `system init` line) is what makes `--resume` flow
+    // the first turn's `system init` line) is what makes `--session` flow
     // on turn 2 — no factory rehydration needed within a single
     // `aweek serve` lifetime. Each turn must also bump the on-disk
     // `lastUsedAt` so the 24h TTL is measured from the most recent
@@ -344,7 +344,7 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
 
       // ONE backend instance, used for both turns (the registry-cached
       // hot path). Turn 1 spawn emits sess_continuous; turn 2 spawn
-      // re-emits the same id because resumed turns carry it forward.
+      // re-emits the same id because sessiond turns carry it forward.
       const spawn1 = createMockSpawn({
         stdoutLines: [systemInitLine('sess_continuous'), resultLine()],
       });
@@ -367,8 +367,8 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
       const call1 = spawn1.lastCall();
       assert.ok(call1, 'turn 1 must spawn the CLI');
       assert.ok(
-        !call1.args.includes('--resume'),
-        'turn 1 (cold start) MUST NOT include --resume',
+        !call1.args.includes('--session'),
+        'turn 1 (cold start) MUST NOT include --session',
       );
       assert.equal(
         backend.getClaudeSessionId(),
@@ -408,13 +408,13 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
 
       const call2 = spawn2.lastCall();
       assert.ok(call2, 'turn 2 must spawn the CLI');
-      const resumeIdx = call2.args.indexOf('--resume');
+      const sessionIdx = call2.args.indexOf('--session');
       assert.ok(
-        resumeIdx >= 0,
-        'turn 2 (subsequent message) MUST include --resume',
+        sessionIdx >= 0,
+        'turn 2 (subsequent message) MUST include --session',
       );
       assert.equal(
-        call2.args[resumeIdx + 1],
+        call2.args[sessionIdx + 1],
         'sess_continuous',
         'turn 2 must carry the persisted session id verbatim',
       );
@@ -443,7 +443,7 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
     }
   });
 
-  it('treats a 24h-stale record as a cold start (lazy GC), no --resume', async () => {
+  it('treats a 24h-stale record as a cold start (lazy GC), no --session', async () => {
     const projectRoot = await tempProjectRoot();
     try {
       const t0 = 1_000_000;
@@ -485,8 +485,8 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
       const call2 = spawn2.lastCall();
       assert.ok(call2);
       assert.ok(
-        !call2.args.includes('--resume'),
-        'post-TTL turn MUST omit --resume',
+        !call2.args.includes('--session'),
+        'post-TTL turn MUST omit --session',
       );
 
       // The new turn writes a fresh record with the new session id.
@@ -503,7 +503,7 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
     }
   });
 
-  it('forwards --append-system-prompt banner verbatim', async () => {
+  it('prepends the Slack banner to the positional OpenCode prompt', async () => {
     const projectRoot = await tempProjectRoot();
     try {
       const spawnFn = createMockSpawn({
@@ -519,9 +519,8 @@ describe('createPersistedSlackBackend — first message persists session_id', ()
 
       const call = spawnFn.lastCall();
       assert.ok(call);
-      const idx = call.args.indexOf('--append-system-prompt');
-      assert.ok(idx >= 0);
-      assert.match(String(call.args[idx + 1]), /conversational/);
+      assert.ok(!call.args.includes('--append-system-prompt'));
+      assert.match(String(call.args[call.args.length - 1]), /conversational[\s\S]*hi/);
     } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }

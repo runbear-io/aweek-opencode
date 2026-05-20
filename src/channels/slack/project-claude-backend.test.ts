@@ -18,8 +18,8 @@
  *        backend's `claudeSessionId` is updated AND the
  *        `onSessionInit` / `onResult` factory hooks fire exactly once
  *        with the parsed payloads.
- *      - First turn omits `--resume`; second turn (with sessionId now
- *        captured) injects `--resume <id>`.
+ *      - First turn omits `--session`; second turn (with sessionId now
+ *        captured) injects `--session <id>`.
  *
  *   3. tool_use / tool_result mapping
  *      - An `assistant` block carrying a `tool_use` content item
@@ -438,19 +438,19 @@ describe('ProjectClaudeBackend.sendMessage — happy path', () => {
       call.args.includes('--dangerously-skip-permissions'),
       'Slack runs MUST include --dangerously-skip-permissions',
     );
-    assert.ok(call.args.includes('--print'));
-    assert.ok(call.args.includes('--output-format'));
-    assert.ok(call.args.includes('stream-json'));
-    assert.ok(call.args.includes('--verbose'));
+    assert.equal(call.args[0], 'run');
+    const fmtIdx = call.args.indexOf('--format');
+    assert.ok(fmtIdx >= 0);
+    assert.equal(call.args[fmtIdx + 1], 'json');
     // No --agent in v1 (project-level proxy).
     assert.ok(!call.args.includes('--agent'));
-    // First turn never carries --resume.
-    assert.ok(!call.args.includes('--resume'));
+    // First turn never carries --session.
+    assert.ok(!call.args.includes('--session'));
     // Working directory is the project root.
     assert.equal(call.opts.cwd, '/tmp/proj');
   });
 
-  it('passes --resume <sessionId> on the second turn and updates it from the new init line', async () => {
+  it('passes --session <sessionId> on the second turn and updates it from the new init line', async () => {
     // Turn 1: assigns sess_a.
     const spawn1 = createMockSpawn({
       stdoutLines: [systemInitLine('sess_a'), resultLine()],
@@ -482,9 +482,9 @@ describe('ProjectClaudeBackend.sendMessage — happy path', () => {
 
     const call2 = spawn2.lastCall();
     assert.ok(call2);
-    const resumeIdx = call2.args.indexOf('--resume');
-    assert.ok(resumeIdx >= 0, 'second turn must carry --resume');
-    assert.equal(call2.args[resumeIdx + 1], 'sess_a');
+    const sessionIdx = call2.args.indexOf('--session');
+    assert.ok(sessionIdx >= 0, 'second turn must carry --session');
+    assert.equal(call2.args[sessionIdx + 1], 'sess_a');
   });
 
   it('appends the systemPromptAppend banner via --append-system-prompt when provided', async () => {
@@ -501,12 +501,11 @@ describe('ProjectClaudeBackend.sendMessage — happy path', () => {
 
     const call = spawnFn.lastCall();
     assert.ok(call);
-    const idx = call.args.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0);
+    assert.ok(!call.args.includes('--append-system-prompt'));
     assert.match(
-      String(call.args[idx + 1]),
-      /conversational/,
-      'banner must appear as the value of --append-system-prompt',
+      String(call.args[call.args.length - 1]),
+      /conversational[\s\S]*hi/,
+      'banner must be prepended to the positional OpenCode prompt',
     );
   });
 

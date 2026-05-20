@@ -1,7 +1,7 @@
 /**
  * Slack backend factory — wires {@link ProjectClaudeBackend} to the
  * disk-backed {@link saveSlackThread} / {@link loadSlackThread} layer
- * so the Claude Code CLI session id captured on the first turn is
+ * so the OpenCode CLI session id captured on the first turn is
  * mirrored to `.aweek/channels/slack/threads/<threadKey>.json` and
  * subsequent turns can pass `--resume <sessionId>`.
  *

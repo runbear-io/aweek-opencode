@@ -5,7 +5,7 @@
  *
  * Sub-AC 4.3 of the Slack-aweek integration seed: the
  * {@link spawnProjectClaudeSession} helper in
- * `src/execution/cli-session.ts` emits one Claude Code SDK message per
+ * `src/execution/cli-session.ts` emits one OpenCode SDK message per
  * stdout line via the `onStdoutLine` callback. Those lines arrive in
  * the SDK message format (a discriminated union over `system`,
  * `stream_event`, `assistant`, `user`, `result`, …) and need to be
@@ -64,13 +64,13 @@ import type { AgentStreamEvent } from 'agentchannels';
 /**
  * Information lifted from the CLI's first `system` `init` line.
  *
- * The `sessionId` is the Claude Code CLI session id we persist on the
+ * The `sessionId` is the OpenCode CLI session id we persist on the
  * Slack thread record so subsequent turns can pass `--resume <id>`.
  * Tools and cwd are surfaced for diagnostic logging — they are not
  * required by the Slack execution surface.
  */
 export interface SystemInitInfo {
-  /** Claude Code CLI session id assigned to this run. */
+  /** OpenCode CLI session id assigned to this run. */
   sessionId: string;
   /** Tools the CLI advertised on this run (informational). */
   tools: string[];
@@ -237,11 +237,11 @@ function parseAssistant(msg: Record<string, unknown>): AgentStreamEvent[] {
   for (const block of content) {
     if (!block || typeof block !== 'object') continue;
     const b = block as Record<string, unknown>;
-    // The Claude Code CLI emits `assistant` messages with text + tool_use
+    // The OpenCode CLI emits `assistant` messages with text + tool_use
     // content blocks. Without the text branch the StreamingBridge sees
     // 0 chars and ships the `emptyResponseText` fallback (the
     // `parseStreamEvent` SSE-delta path is only hit when the CLI runs in
-    // delta-streaming mode, which `claude --print --output-format
+    // delta-streaming mode, which `opencode run --format json --output-format
     // stream-json` does NOT do — it emits whole content blocks).
     if (b.type === 'text' && typeof b.text === 'string') {
       events.push({ type: 'text_delta', text: b.text });

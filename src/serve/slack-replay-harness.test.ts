@@ -441,8 +441,8 @@ describe('replay-driven integration: fake CLI sink + ProjectClaudeBackend', () =
     assert.deepEqual(sessionInits, ['sess_cli_e2e']);
     assert.deepEqual(resultIsError, [false]);
 
-    // Exactly one CLI invocation, with the prompt piped through stdin.
+    // Exactly one CLI invocation, with the prompt passed as the final OpenCode arg.
     assert.equal(sink.calls.length, 1);
-    assert.equal(sink.lastCall()?.stdinReceived, 'hello replay');
+    assert.equal(sink.lastCall()?.args.at(-1), 'hello replay');
   });
 });

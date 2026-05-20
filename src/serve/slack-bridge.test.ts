@@ -389,42 +389,27 @@ describe('SLACK_SYSTEM_PROMPT_BANNER (Sub-AC 5 banner builder + contract)', () =
   // ── Argv-level injection (closes the loop in this file) ──────────
   //
   // The two tests above lock the bridge → factory wiring. The block
-  // below proves the OTHER half of Sub-AC 5: that the banner the
-  // bridge defaults to is the EXACT byte sequence the project-Claude
-  // CLI argv builder emits as the value of `--append-system-prompt`.
+  // below proves the OTHER half of Sub-AC 5: the OpenCode argv builder
+  // never emits OpenCode's `--append-system-prompt`; prompt prepending
+  // happens inside `spawnProjectClaudeSession` after the base argv is built.
   // Keeping these in slack-bridge.test.ts (alongside the matching
   // assertions in cli-session.test.ts) means a future refactor that
   // breaks either side fails the test that owns that side.
 
-  it('the SLACK_SYSTEM_PROMPT_BANNER constant becomes the --append-system-prompt argv value', () => {
+  it('the SLACK_SYSTEM_PROMPT_BANNER constant does not become a Claude append flag', () => {
     const args = buildProjectClaudeCliArgs({
       systemPromptAppend: SLACK_SYSTEM_PROMPT_BANNER,
     });
-    const idx = args.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0, '--append-system-prompt must appear in the argv');
-    assert.strictEqual(
-      args[idx + 1],
-      SLACK_SYSTEM_PROMPT_BANNER,
-      'argv must carry the SLACK_SYSTEM_PROMPT_BANNER verbatim as the next token',
-    );
+    assert.ok(!args.includes('--append-system-prompt'));
+    assert.ok(!args.includes(SLACK_SYSTEM_PROMPT_BANNER));
   });
 
-  it('the banner is emitted exactly once in the argv (no duplication)', () => {
+  it('the base argv is stable regardless of banner content', () => {
     const args = buildProjectClaudeCliArgs({
       systemPromptAppend: SLACK_SYSTEM_PROMPT_BANNER,
     });
-    const flagOccurrences = args.filter((a) => a === '--append-system-prompt');
-    assert.equal(
-      flagOccurrences.length,
-      1,
-      `--append-system-prompt must appear exactly once, got ${flagOccurrences.length}`,
-    );
-    const bannerOccurrences = args.filter((a) => a === SLACK_SYSTEM_PROMPT_BANNER);
-    assert.equal(
-      bannerOccurrences.length,
-      1,
-      `the banner must appear exactly once in the argv, got ${bannerOccurrences.length}`,
-    );
+    assert.ok(!args.includes('--append-system-prompt'));
+    assert.deepEqual(args, ['run', '--format', 'json', '--dangerously-skip-permissions']);
   });
 
   it('an absent banner produces NO --append-system-prompt flag (Slack-mode banner is opt-in)', () => {
@@ -454,9 +439,8 @@ describe('SLACK_SYSTEM_PROMPT_BANNER (Sub-AC 5 banner builder + contract)', () =
     // means a regression in either layer surfaces here too.
     const banner = 'Line one\nLine two\nLine three with `back\\ticks`';
     const args = buildProjectClaudeCliArgs({ systemPromptAppend: banner });
-    const idx = args.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0);
-    assert.strictEqual(args[idx + 1], banner);
+    assert.ok(!args.includes('--append-system-prompt'));
+    assert.ok(!args.includes(banner));
   });
 });
 

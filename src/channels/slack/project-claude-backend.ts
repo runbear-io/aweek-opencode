@@ -1,11 +1,11 @@
 /**
  * ProjectClaudeBackend — per-Slack-thread Backend implementation that
- * proxies project-level Claude through the Claude Code CLI.
+ * proxies project-level Claude through the OpenCode CLI.
  *
  * Wires three pieces together:
  *
  *   1. {@link spawnProjectClaudeSession} (sub-AC 4.2) — spawns
- *      `claude --print --output-format stream-json --verbose
+ *      `opencode run --format json --output-format stream-json --verbose
  *      --dangerously-skip-permissions [--resume <id>]
  *      [--append-system-prompt <banner>]` in the project root, pipes
  *      the user's Slack message to stdin, and emits one NDJSON line per
@@ -100,7 +100,7 @@ export interface ProjectClaudeBackendOptions {
   /** Stable agentchannels thread context for this backend instance. */
   thread: ThreadContext;
   /**
-   * Optional resume token — the Claude Code CLI session id assigned on
+   * Optional resume token — the OpenCode CLI session id assigned on
    * the first turn. When set on construction, the backend is
    * rehydrating a prior thread and will pass `--resume <sessionId>` on
    * the next `sendMessage` call.
@@ -139,7 +139,7 @@ export interface ProjectClaudeBackendOptions {
 }
 
 /**
- * Per-Slack-thread Backend that proxies a project-level Claude Code
+ * Per-Slack-thread Backend that proxies a project-level OpenCode
  * session.
  *
  * Implements the agentchannels `Backend` contract:
@@ -159,7 +159,7 @@ export class ProjectClaudeBackend implements Backend {
   readonly thread: ThreadContext;
 
   /**
-   * Claude Code CLI session id, assigned on the first turn and reused
+   * OpenCode CLI session id, assigned on the first turn and reused
    * via `--resume` on subsequent turns. `undefined` until the first
    * `system` `init` line lands. Persisted to
    * `.aweek/channels/slack/threads/<threadKey>.json` by the backend
@@ -379,7 +379,7 @@ export class ProjectClaudeBackend implements Backend {
   }
 
   /**
-   * Read-only accessor for the current Claude Code session id. Returns
+   * Read-only accessor for the current OpenCode session id. Returns
    * `undefined` until the first turn assigns one. Exposed primarily for
    * tests and for the persistence layer that mirrors this value to
    * `.aweek/channels/slack/threads/<threadKey>.json`.

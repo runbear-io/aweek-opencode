@@ -174,16 +174,17 @@ describe('Slack replay-driven integration (Sub-AC 11.2 + 11.3)', () => {
       // ── Assert ─────────────────────────────────────────────────────
 
       // The CLI sink was invoked exactly once with the user's prompt
-      // piped through stdin.
+      // passed as the final positional OpenCode argument.
       assert.equal(
         sink.calls.length,
         1,
         'expected exactly one CLI spawn for the single inbound Slack message',
       );
-      assert.equal(
-        sink.lastCall()?.stdinReceived,
-        INBOUND_MSG.text,
-        "the user's Slack message was piped through stdin verbatim",
+      const promptArg = sink.lastCall()?.args.at(-1);
+      assert.equal(typeof promptArg, 'string');
+      assert.ok(
+        promptArg.endsWith(INBOUND_MSG.text),
+        "the user's Slack message was included in the final positional argument",
       );
 
       // The bridge opened exactly one Slack stream for this thread.

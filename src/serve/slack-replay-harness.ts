@@ -5,7 +5,7 @@
  * shared scaffold that every replay-driven Slack integration test
  * imports. It wires three deterministic test doubles together so a
  * sibling test can exercise the entire Slack run path WITHOUT a live
- * Slack workspace, a real Claude Code CLI, or an Anthropic API key:
+ * Slack workspace, a real OpenCode CLI, or an Anthropic API key:
  *
  *   1. **{@link ReplayBackend}** — an agentchannels `Backend` stub
  *      that emits a pre-recorded `AgentStreamEvent[]` deterministically.
@@ -342,7 +342,7 @@ export function makeFakeSlackAdapterSource(): FakeSlackAdapterSource {
 export interface FakeCliSinkOptions {
   /**
    * Stream-json NDJSON lines (one per element) the fake CLI emits on
-   * stdout. Exactly the shape `claude --print --output-format
+   * stdout. Exactly the shape `opencode run --format json --output-format
    * stream-json --verbose` prints, one event per line. Helpers like
    * {@link cliInitLine}, {@link cliTextDeltaLine}, {@link cliResultLine}
    * compose canonical lines without ad-hoc JSON.stringify in tests.
@@ -507,7 +507,7 @@ export function makeFakeCliSink(opts: FakeCliSinkOptions = {}): FakeCliSink {
 //
 // Convenience helpers for composing the canned `stdoutLines` arrays
 // that {@link makeFakeCliSink} replays. Each helper produces a single
-// NDJSON line in the exact shape `claude --print --output-format
+// NDJSON line in the exact shape `opencode run --format json --output-format
 // stream-json --verbose` emits, so subsequent integration tests do not
 // have to re-derive the JSON structure.
 
