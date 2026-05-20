@@ -1,10 +1,10 @@
-# <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/public/logo-light.svg"> <img src="docs/public/logo-dark.svg" alt="aweek" width="36"> </picture> aweek
+# <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/public/logo-light.svg"> <img src="docs/public/logo-dark.svg" alt="aweek" width="36"> </picture> aweek-opencode
 
-**If Claude Code is the doer, aweek is the planner.**
+**If OpenCode is the doer, aweek-opencode is the planner.**
 
-**[Read the docs →](https://runbear-io.github.io/aweek/)** &nbsp;·&nbsp; [Quickstart](https://runbear-io.github.io/aweek/quickstart) &nbsp;·&nbsp; [Recipes](https://runbear-io.github.io/aweek/recipes/weekly-ops) &nbsp;·&nbsp; [Skills reference](https://runbear-io.github.io/aweek/skills)
+**OpenCode fork of [runbear-io/aweek](https://github.com/runbear-io/aweek).**
 
-aweek is a Claude Code plugin for building a team of AI agents that handle the work that repeats. Each agent has a role, a weekly plan, and a token budget. The plan evolves every Monday based on what worked last week. You set direction. Claude Code does the work. aweek runs the week.
+aweek-opencode is an OpenCode companion CLI for building a team of AI agents that handle the work that repeats. Each agent has a role, a weekly plan, and a token budget. The plan evolves every Monday based on what worked last week. You set direction. OpenCode does the work. aweek-opencode runs the week.
 
 https://github.com/user-attachments/assets/cf5772db-b0e0-46e8-ab97-7320dd2ebfef
 
@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/cf5772db-b0e0-46e8-ab97-7320dd2ebfef
 
 Most AI tools are great at one-off prompts. They're terrible at the work that repeats — the weekly competitive scan, the Monday newsletter, the customer feedback digest, the recurring research memo. That work doesn't need a smarter model. It needs a team that shows up on schedule, remembers what they did last week, and gets a little better each Monday.
 
-aweek is that team.
+aweek-opencode is that team.
 
 ## Who it's for
 
@@ -51,49 +51,46 @@ A single agent on a calendar — sixteen scheduled tasks across five days, a dai
 | `aweek calendar` | Shows the week as an editable calendar grid |
 | `aweek manage` | Lifecycle ops — pause, resume, top up budget, fire |
 | `aweek delegate-task` | Drops work into another agent's inbox. Agents hand off to each other. |
-| `aweek setup` | Explicitly bootstrap the project (usually auto-called by the first skill you run) |
+| `aweek setup` | Explicitly bootstrap the project (usually auto-called by the first command you run) |
 | `aweek teardown` | Remove the heartbeat and/or `.aweek/` data from a project |
 
 ## Try it in 60 seconds
 
 ```bash
-/plugin install aweek@runbear-io   # once published
-aweek hire                     # add your first agent (auto-bootstraps heartbeat)
-aweek plan                     # draft & approve the week
+npm install -g aweek-opencode
+aweek-opencode hire            # add your first agent (auto-bootstraps heartbeat)
+aweek-opencode plan            # draft & approve the week
 ```
 
 Walk away. Come back Monday morning to a status report and next week's draft plan.
 
 ## How it works (in 3 lines)
 
-1. **Skills** (invoked via `aweek [name]`) shell out to a tiny `aweek` CLI for every state change.
-2. **Heartbeat** is a 10-minute launchd user agent per project. It picks the next pending task per agent and runs it in a fresh Claude Code CLI session.
-3. **Storage** is plain files: `.aweek/agents/<slug>.json` for scheduling, `.claude/agents/<slug>.md` for identity. No DB.
+1. **Commands** (invoked via `aweek-opencode [name]`) shell out to a tiny CLI for every state change.
+2. **Heartbeat** is a 10-minute launchd user agent per project. It picks the next pending task per agent and runs it in a fresh OpenCode CLI session.
+3. **Storage** is plain files: `.aweek/agents/<slug>.json` for scheduling, `.opencode/agent/<slug>.md` for identity. No DB.
 
 Every mutation is schema-validated and atomic. **2,000+ tests** guard the data layer.
 
 ## Install
 
-aweek ships as a Claude Code plugin. The plugin's `SessionStart` hook installs the `aweek` CLI on first run.
+aweek-opencode ships as a standalone CLI that shells out to OpenCode.
 
-**From a Claude Code marketplace** (when published):
+**From npm** (when published):
 ```bash
-/plugin install aweek@runbear-io
+npm install -g aweek-opencode
 ```
 
 **From source:**
 ```bash
-git clone https://github.com/runbear-io/aweek.git
-cd aweek && pnpm install && pnpm link --global
-claude --plugin-dir .
+git clone https://github.com/junhodo/aweek-opencode.git
+cd aweek-opencode && pnpm install && pnpm link --global
 ```
-`/reload-plugins` picks up edits without restarting.
-
 **Requirements:** macOS 10.15 (Catalina) or newer, Node.js 20+. Linux and Windows aren't supported yet — the heartbeat installs as a launchd user agent.
 
 ## Per-agent secrets
 
-Drop a `.env` file at `.aweek/agents/<slug>/.env` to give one agent its own environment variables. The heartbeat loads it on every tick and passes the values into that agent's Claude Code session — other agents don't see them.
+Drop a `.env` file at `.aweek/agents/<slug>/.env` to give one agent its own environment variables. The heartbeat loads it on every tick and passes the values into that agent's OpenCode session — other agents don't see them.
 
 ```bash
 # .aweek/agents/writer/.env
@@ -106,7 +103,7 @@ Format is dotenv-style: `KEY=value`, `#` comments, single/double quotes (double-
 
 ## Troubleshooting
 
-- **Skills don't show up in Claude Code.** SessionStart's `npm install -g aweek` failed. Run it yourself.
+- **OpenCode cannot find an agent.** Confirm the agent file exists under `.opencode/agent/<slug>.md`.
 - **Heartbeat isn't running.** Check `launchctl list | grep io.aweek.heartbeat`. If nothing matches, run `aweek setup` and confirm when prompted.
 - **Agent paused.** It hit its weekly budget. `aweek manage` → `resume` (resets next week) or `top-up` (resets now).
 
@@ -117,7 +114,7 @@ pnpm test          # 2,000+ tests
 pnpm lint          # syntax-check src
 ```
 
-Skills call into `src/skills/*.ts` via `aweek exec <module> <fn>`. Don't duplicate logic in ad-hoc `node -e` snippets — extend the module and register it in `src/cli/dispatcher.ts`.
+Commands call into `src/skills/*.ts` via `aweek-opencode exec <module> <fn>`. Don't duplicate logic in ad-hoc `node -e` snippets — extend the module and register it in `src/cli/dispatcher.ts`.
 
 ## License
 
@@ -125,4 +122,4 @@ Skills call into `src/skills/*.ts` via `aweek exec <module> <fn>`. Don't duplica
 
 ---
 
-*Claude Code does the work. aweek runs the week.*
+*OpenCode does the work. aweek-opencode runs the week.*
