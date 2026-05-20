@@ -3,9 +3,9 @@
  *
  * Subagent-wrapper invariant under test
  * -------------------------------------
- * After the aweek ↔ Claude Code subagent 1-to-1 refactor, every aweek agent
+ * After the aweek ↔ OpenCode subagent 1-to-1 refactor, every aweek agent
  * is a thin scheduling wrapper around a subagent .md at
- * `.claude/agents/SLUG.md`. The .md is the SOLE source of truth for identity
+ * `.opencode/agent/SLUG.md`. The .md is the SOLE source of truth for identity
  * (name, description, system prompt, model, tools, skills, MCP servers); the
  * aweek JSON owns ONLY scheduling concerns — goals, monthly/weekly plans,
  * token budget, inbox, execution logs.
@@ -1014,7 +1014,7 @@ describe('adjustGoals', () => {
 describe('adjustGoals subagent-wrapper invariants', () => {
   let tmpDir: string;       // serves as both projectDir and the parent of dataDir
   let dataDir: string;      // .aweek/agents
-  let mdPath: string;       // .claude/agents/<slug>.md
+  let mdPath: string;       // .opencode/agent/<slug>.md
   let mdContents: string;   // canonical bytes pinned at setup
   let mdMtimeMs: number;    // mtime in ms pinned at setup
   let store: AgentStore;
@@ -1023,7 +1023,7 @@ describe('adjustGoals subagent-wrapper invariants', () => {
     tmpDir = await mkdtemp(join(tmpdir(), 'aweek-adjust-goal-md-'));
     dataDir = join(tmpDir, '.aweek', 'agents');
     await mkdir(dataDir, { recursive: true });
-    await mkdir(join(tmpDir, '.claude', 'agents'), { recursive: true });
+    await mkdir(join(tmpDir, '.opencode', 'agent'), { recursive: true });
 
     // Write the subagent .md — single source of truth for identity.
     mdContents = buildSubagentMarkdown({

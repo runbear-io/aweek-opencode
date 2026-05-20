@@ -178,7 +178,7 @@ export function findPendingPlan(
  * - Week and month
  * - Tasks with priority, objective link, and status
  *
- * Identity after the aweek ↔ Claude Code subagent 1-to-1 refactor lives in
+ * Identity after the aweek ↔ OpenCode subagent 1-to-1 refactor lives in
  * the subagent .md file, NOT in aweek JSON. This formatter is a pure sync
  * function that deliberately does not read from disk, so the display name is
  * sourced from the aweek JSON's `subagentRef` (which equals the slug/id).

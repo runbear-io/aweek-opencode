@@ -3,9 +3,9 @@
  *
  * Subagent-wrapper invariant under test
  * -------------------------------------
- * After the aweek ↔ Claude Code subagent 1-to-1 refactor, each aweek agent
+ * After the aweek ↔ OpenCode subagent 1-to-1 refactor, each aweek agent
  * is a thin scheduling wrapper around a subagent .md at
- * `.claude/agents/SLUG.md`. The .md is the SOLE source of truth for identity
+ * `.opencode/agent/SLUG.md`. The .md is the SOLE source of truth for identity
  * (name, description, system prompt, model, tools, skills, MCP servers); the
  * aweek JSON owns ONLY scheduling concerns — goals, monthly/weekly plans,
  * token budget, inbox, execution logs.
@@ -175,7 +175,7 @@ async function scaffoldProjectWithSubagentMd({ subagentRef = TEST_SLUG } = {}) {
   const tmpDir = await mkdtemp(join(tmpdir(), 'aweek-approve-md-'));
   const dataDir = join(tmpDir, '.aweek', 'agents');
   await mkdir(dataDir, { recursive: true });
-  await mkdir(join(tmpDir, '.claude', 'agents'), { recursive: true });
+  await mkdir(join(tmpDir, '.opencode', 'agent'), { recursive: true });
 
   // Write the subagent .md — single source of truth for identity.
   const mdContents = buildSubagentMarkdown({
@@ -1034,7 +1034,7 @@ describe('processApproval — scheduling-state only (no per-agent crontab)', () 
 // Subagent-wrapper invariants
 //
 // These tests enforce the 1-to-1 refactor's contract: approve-plan is a
-// scheduling-only skill. It must never read or write `.claude/agents/<slug>.md`
+// scheduling-only skill. It must never read or write `.opencode/agent/<slug>.md`
 // and must never reintroduce an `identity` / `name` / `role` /
 // `systemPrompt` blob into aweek JSON (single_source_of_truth principle).
 // ---------------------------------------------------------------------------
