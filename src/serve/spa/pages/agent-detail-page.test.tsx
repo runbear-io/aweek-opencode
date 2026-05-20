@@ -49,7 +49,7 @@ const ALICE = {
   name: 'Alice',
   description: 'lead dev',
   missing: false,
-  identityPath: '.claude/agents/alice.md',
+  identityPath: '.opencode/agent/alice.md',
   createdAt: '2026-04-01T00:00:00Z',
   updatedAt: '2026-04-20T00:00:00Z',
   paused: false,

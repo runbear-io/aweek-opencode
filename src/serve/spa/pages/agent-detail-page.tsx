@@ -31,7 +31,7 @@
  *   The identity header mirrors the terminal `src/skills/status.js`
  *   per-agent block: agent name, slug, status tone (active / paused /
  *   budget-exhausted / subagent-missing), and a missing-subagent marker
- *   when `.claude/agents/<slug>.md` is absent. The tab row mirrors the
+ *   when `.opencode/agent/<slug>.md` is absent. The tab row mirrors the
  *   terminal dashboard tabs (Calendar / Activity / Strategy / Profile).
  *
  * TypeScript migration note (AC 102 sub-AC 2):

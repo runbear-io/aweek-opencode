@@ -34,7 +34,7 @@
  *     `React.useId()` so multiple blocks coexist on the page).
  *   - The chevron is `aria-hidden` — the toggle's accessible name
  *     comes from the visible tool name + summary, matching how the
- *     Claude Code CLI announces tool use.
+ *     OpenCode CLI announces tool use.
  *
  * Visual contract — matches the rest of the chat panel chrome:
  *   - shadcn theme tokens only (`bg-muted/40`, `border-border`,

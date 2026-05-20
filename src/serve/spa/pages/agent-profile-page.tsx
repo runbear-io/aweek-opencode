@@ -18,7 +18,7 @@
  *
  * Baseline parity (per `src/skills/status.js` + `src/skills/summary.js`):
  *   - Identity card (name, slug, description, identity file path)
- *   - System prompt card — live body of `.claude/agents/<slug>.md`
+ *   - System prompt card — live body of `.opencode/agent/<slug>.md`
  *     (Sub-AC 5: the subagent's instructions are the single source of
  *     truth for what the agent does, so the dashboard surfaces them
  *     read-only alongside name + description)
@@ -28,7 +28,7 @@
  *     utilization % with progress bar, remaining or exceeded-by, plus
  *     input/output token split and cost (USD) pulled from the usage
  *     endpoint.
- *   - Missing-subagent banner when `.claude/agents/<slug>.md` is absent
+ *   - Missing-subagent banner when `.opencode/agent/<slug>.md` is absent
  *   - 404 maps to an "agent not found" empty state
  *
  * Styling uses canonical shadcn/ui token utilities only — every color
@@ -310,7 +310,7 @@ function IdentityCard({ profile }: ProfileSectionProps): React.ReactElement {
           className="mb-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
         >
           <strong className="font-semibold">Subagent file missing</strong> —{' '}
-          <code>.claude/agents/{profile.slug}.md</code> was not found. Restore it or
+          <code>.opencode/agent/{profile.slug}.md</code> was not found. Restore it or
           re-run <code>/aweek:hire</code>.
         </div>
       ) : null}
@@ -333,7 +333,7 @@ function IdentityCard({ profile }: ProfileSectionProps): React.ReactElement {
 }
 
 /**
- * System-prompt card — renders the live body of `.claude/agents/<slug>.md`
+ * System-prompt card — renders the live body of `.opencode/agent/<slug>.md`
  * (the `systemPrompt` field on `AgentProfile`). The prompt is the single
  * source of truth for subagent behaviour, so the dashboard surfaces it
  * read-only alongside the frontmatter (name + description).

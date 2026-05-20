@@ -2,7 +2,7 @@
  * Component tests for `AgentProfilePage` — AC 2, Sub-AC 5.
  *
  * The Profile tab surfaces the live subagent identity from
- * `.claude/agents/<slug>.md` (name, description, system prompt)
+ * `.opencode/agent/<slug>.md` (name, description, system prompt)
  * alongside the scheduling + budget summary. These tests verify the
  * rendering contract through the `useAgentProfile` hook — the page
  * takes no domain props, so we inject a `fetch` stub that resolves
@@ -29,7 +29,7 @@ const ALICE = {
   systemPrompt:
     'You are Alice, the lead content writer.\n\nRules:\n- be concise\n- cite sources',
   missing: false,
-  identityPath: '/tmp/project/.claude/agents/alice.md',
+  identityPath: '/tmp/project/.opencode/agent/alice.md',
   createdAt: '2026-04-01T00:00:00Z',
   updatedAt: '2026-04-20T00:00:00Z',
   paused: false,
@@ -51,7 +51,7 @@ const ORPHAN = {
   description: '',
   systemPrompt: '',
   missing: true,
-  identityPath: '/tmp/project/.claude/agents/orphan.md',
+  identityPath: '/tmp/project/.opencode/agent/orphan.md',
 };
 
 /** Subagent .md exists but body is empty. */
@@ -195,7 +195,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('AgentProfilePage — identity from .claude/agents/<slug>.md', () => {
+describe('AgentProfilePage — identity from .opencode/agent/<slug>.md', () => {
   it('renders the subagent name and description from the fixture', async () => {
     await renderReady(ALICE);
     // Name appears in both the header and the identity card — parity

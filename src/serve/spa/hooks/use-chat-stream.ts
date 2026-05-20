@@ -93,7 +93,7 @@ export type ChatUIToolInvocationState = 'pending' | 'success' | 'error';
  * Discriminated union of message parts the renderer interleaves inside
  * a single assistant message. Sub-AC 3 of AC 3 introduced the structure
  * so streamed `tool-use` / `tool-result` frames can render inline next
- * to the assistant's natural-language prose, matching the Claude Code
+ * to the assistant's natural-language prose, matching the OpenCode
  * CLI's tool-use transparency.
  *
  *   - `text`            — a contiguous run of natural-language tokens.

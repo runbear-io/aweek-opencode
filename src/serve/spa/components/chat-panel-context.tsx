@@ -97,7 +97,7 @@ export const DEFAULT_CHAT_PANEL_OPEN = false;
 
 /**
  * Validation pattern for agent slugs accepted by the picker. The
- * dashboard's slug convention is the same as `.claude/agents/<slug>.md`
+ * dashboard's slug convention is the same as `.opencode/agent/<slug>.md`
  * filenames — kebab-case with optional digits — so we use a permissive
  * lowercase-alphanumeric-with-hyphens pattern. Rejected slugs fall back
  * to `null` so a corrupted localStorage value can't smuggle a malformed

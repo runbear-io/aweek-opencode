@@ -96,7 +96,7 @@ export interface AgentListRow {
   slug: string;
   name: string;
   description: string;
-  /** `.claude/agents/<slug>.md` absent. */
+  /** `.opencode/agent/<slug>.md` absent. */
   missing: boolean;
   status: AgentStatus;
   tokensUsed: number;
@@ -113,7 +113,7 @@ export interface AgentListRow {
 /**
  * Detail payload returned by `GET /api/agents/:slug`.
  *
- * `systemPrompt` is the live body of `.claude/agents/<slug>.md`
+ * `systemPrompt` is the live body of `.opencode/agent/<slug>.md`
  * (everything after the closing frontmatter fence). Empty string when
  * the .md is missing so the Profile tab can render a deterministic
  * empty block without null-checking.

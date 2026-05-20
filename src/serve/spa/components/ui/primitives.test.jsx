@@ -173,7 +173,7 @@ describe('Card family', () => {
       <Card>
         <CardHeader>
           <CardTitle>alice</CardTitle>
-          <CardDescription>Scheduled Claude Code agent</CardDescription>
+          <CardDescription>Scheduled OpenCode agent</CardDescription>
         </CardHeader>
         <CardContent>
           <p>Body</p>
@@ -193,7 +193,7 @@ describe('Card family', () => {
     expect(title).toHaveTextContent('alice');
     expect(
       container.querySelector('[data-component="card-description"]'),
-    ).toHaveTextContent('Scheduled Claude Code agent');
+    ).toHaveTextContent('Scheduled OpenCode agent');
     expect(
       container.querySelector('[data-component="card-content"]'),
     ).not.toBeNull();
