@@ -6,7 +6,7 @@
  * Usage:
  *   aweek heartbeat <agentId> [--project-dir <dir>]
  *   aweek heartbeat --all [--project-dir <dir>]
- *   aweek exec <module> <fn> [--input-json - | <file>] [--format json|text]
+ *   aweek exec <module> <fn> [--input-json - | <file>] [--format json|text] [--project-dir <dir>]
  *   aweek serve [--port <n>] [--host <addr>] [--no-open] [--project-dir <dir>]
  *
  * TypeScript migration note (seed-10-glue-final): mechanical rename from
@@ -45,7 +45,7 @@ interface NoAweekDirError extends Error {
   projectDir?: string;
 }
 
-const args: string[] = process.argv.slice(2);
+const { args, projectDir: globalProjectDir } = parseGlobalArgs(process.argv.slice(2));
 const command: string | undefined = args[0];
 
 if (!command || command === '--help' || command === '-h') {
@@ -78,7 +78,7 @@ serve options:
 
 if (command === 'exec') {
   try {
-    await runExec(args.slice(1));
+    await runExec(args.slice(1), globalProjectDir);
     process.exit(0);
   } catch (err) {
     const e = err as { code?: string; message?: string } | undefined;
@@ -131,7 +131,7 @@ if (command === 'serve') {
 }
 
 async function runHeartbeat(heartbeatArgs: string[]): Promise<void> {
-  let projectDir: string = process.cwd();
+  let projectDir: string = globalProjectDir ?? process.cwd();
   let agentId: string | null = null;
   let runAll = false;
 
@@ -169,7 +169,7 @@ async function runServe(serveArgs: string[]): Promise<void> {
   let port: string | undefined;
   let host: string | undefined;
   let open = true;
-  let projectDir: string = process.cwd();
+  let projectDir: string = globalProjectDir ?? process.cwd();
 
   for (let i = 0; i < serveArgs.length; i++) {
     const arg = serveArgs[i];
@@ -235,7 +235,23 @@ async function runServe(serveArgs: string[]): Promise<void> {
   }
 }
 
-async function runExec(execArgs: string[]): Promise<void> {
+function parseGlobalArgs(rawArgs: string[]): { args: string[]; projectDir?: string } {
+  const args: string[] = [];
+  let projectDir: string | undefined;
+
+  for (let i = 0; i < rawArgs.length; i++) {
+    const arg = rawArgs[i];
+    if (arg === '--project-dir' && rawArgs[i + 1]) {
+      projectDir = resolve(rawArgs[++i]!);
+    } else {
+      args.push(arg!);
+    }
+  }
+
+  return { args, projectDir };
+}
+
+async function runExec(execArgs: string[], globalProjectDir?: string): Promise<void> {
   const [moduleKey, fnName, ...flagArgs] = execArgs;
 
   if (!moduleKey || moduleKey === '--help' || moduleKey === '-h') {
@@ -261,6 +277,7 @@ async function runExec(execArgs: string[]): Promise<void> {
 
   let format: 'json' | 'text' = 'json';
   let input: unknown = {};
+  let projectDir = globalProjectDir;
 
   for (let i = 0; i < flagArgs.length; i++) {
     const arg = flagArgs[i];
@@ -280,9 +297,21 @@ async function runExec(execArgs: string[]): Promise<void> {
         });
       }
       input = target === '-' ? await readStdinJson() : await readFileJson(target);
+    } else if (arg === '--project-dir') {
+      const next = flagArgs[++i];
+      if (!next) {
+        throw Object.assign(new Error('--project-dir requires a directory path'), {
+          code: 'EUSAGE',
+        });
+      }
+      projectDir = resolve(next);
     } else {
       throw Object.assign(new Error(`Unknown flag: ${arg}`), { code: 'EUSAGE' });
     }
+  }
+
+  if (projectDir && input && typeof input === 'object' && !Array.isArray(input)) {
+    input = { projectDir, ...(input as Record<string, unknown>) };
   }
 
   const result = await dispatchExec({ moduleKey, fnName, input });

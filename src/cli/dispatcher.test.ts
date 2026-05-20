@@ -1,5 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { delimiter, join } from 'node:path';
+import { tmpdir } from 'node:os';
 
 import {
   REGISTRY,
@@ -8,6 +11,25 @@ import {
   listModules,
   listFunctions,
 } from './dispatcher.js';
+
+async function withFakeCrontab<T>(fn: () => Promise<T>): Promise<T> {
+  const binDir = await mkdtemp(join(tmpdir(), 'aweek-dispatcher-crontab-'));
+  const crontabPath = join(binDir, 'crontab');
+  await writeFile(crontabPath, '#!/bin/sh\nexit 0\n', 'utf8');
+  await chmod(crontabPath, 0o755);
+  const previousPath = process.env.PATH;
+  process.env.PATH = `${binDir}${delimiter}${previousPath || ''}`;
+  try {
+    return await fn();
+  } finally {
+    if (previousPath === undefined) {
+      delete process.env.PATH;
+    } else {
+      process.env.PATH = previousPath;
+    }
+    await rm(binDir, { recursive: true, force: true });
+  }
+}
 
 describe('dispatcher registry', () => {
   it('exposes every skill module that the markdown calls', () => {
@@ -92,21 +114,21 @@ describe('dispatchExec usage errors', () => {
 describe('dispatchExec routing', () => {
   it('invokes a whitelisted function with the input object as the single arg', async () => {
     // detectInitState is pure-read; safe to exercise on the live FS.
-    const result = (await dispatchExec({
+    const result = (await withFakeCrontab(() => dispatchExec({
       moduleKey: 'setup',
       fnName: 'detectInitState',
       input: { projectDir: process.cwd() },
-    })) as { fullyInitialized: boolean; dataDir: { exists: boolean } };
+    }))) as { fullyInitialized: boolean; dataDir: { exists: boolean } };
     assert.equal(typeof result, 'object');
     assert.equal(typeof result.fullyInitialized, 'boolean');
     assert.equal(typeof result.dataDir.exists, 'boolean');
   });
 
   it('defaults input to an empty object when omitted', async () => {
-    const result = (await dispatchExec({
+    const result = (await withFakeCrontab(() => dispatchExec({
       moduleKey: 'setup',
       fnName: 'detectInitState',
-    })) as { projectDir: string };
+    }))) as { projectDir: string };
     // Should not throw and should default projectDir to cwd.
     assert.equal(typeof result, 'object');
     assert.equal(typeof result.projectDir, 'string');
@@ -315,12 +337,12 @@ describe('dispatchExec ensureProjectReady prelude', () => {
       return {} as any;
     };
     // setup:detectInitState — should not call ensureProjectReadyFn
-    await dispatchExec({
+    await withFakeCrontab(() => dispatchExec({
       moduleKey: 'setup',
       fnName: 'detectInitState',
       input: { projectDir: process.cwd() },
       ensureProjectReadyFn: trackFn as any,
-    });
+    }));
     assert.equal(called, false, 'setup module must not trigger the prelude');
 
     // teardown:removeHeartbeat — confirmed:false should throw ETEARDOWN, not prelude
