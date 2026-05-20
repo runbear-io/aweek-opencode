@@ -60,13 +60,13 @@ async function makeTempDir(prefix = 'aweek-htr-') {
 }
 
 /**
- * Write a minimal subagent .md file inside `<projectDir>/.claude/agents/` so
+ * Write a minimal subagent .md file inside `<projectDir>/.opencode/agent/` so
  * the heartbeat's subagent-missing guard (added in AC 5) does not auto-pause
  * tests that only care about the paused/active branch of the existing budget
  * guard. Returns the absolute path.
  */
 async function writeSubagentStub(projectDir, slug) {
-  const dir = join(projectDir, '.claude', 'agents');
+  const dir = join(projectDir, '.opencode', 'agent');
   await mkdir(dir, { recursive: true });
   const path = join(dir, `${slug}.md`);
   await writeFile(
@@ -1199,8 +1199,8 @@ describe('runHeartbeatTick resume guard', () => {
 // ---------------------------------------------------------------------------
 // AC 5: subagent-missing auto-pause
 //
-// The heartbeat must verify `.claude/agents/<slug>.md` (or the user-level
-// `~/.claude/agents/<slug>.md`) before spawning a Claude Code session. If
+// The heartbeat must verify `.opencode/agent/<slug>.md` (or the user-level
+// `~/.opencode/agent/<slug>.md`) before spawning a OpenCode session. If
 // BOTH are absent, it persists `budget.paused = true` +
 // `budget.pausedReason = 'subagent_missing'`, records a skipped execution,
 // and returns without throwing so cron can keep firing without crash-looping.
@@ -1269,7 +1269,7 @@ describe('tickAgent subagent-missing auto-pause (AC 5)', () => {
     assert.equal(result.outcome, 'skipped');
     assert.equal(result.pausedReason, 'subagent_missing');
     assert.ok(
-      result.reason.includes('.claude/agents') ||
+      result.reason.includes('.opencode/agent') ||
         result.reason.includes(agentId),
       `reason should mention the missing .md path: ${result.reason}`,
     );
@@ -1341,7 +1341,7 @@ describe('tickAgent subagent-missing auto-pause (AC 5)', () => {
 
     // Only user-level .md — mimics a user who has a global subagent installed
     // but no project-level shadow.
-    const userAgentsDir = join(homeDir, '.claude', 'agents');
+    const userAgentsDir = join(homeDir, '.config', 'opencode', 'agent');
     await mkdir(userAgentsDir, { recursive: true });
     await writeFile(
       join(userAgentsDir, `${agentId}.md`),
@@ -1492,7 +1492,7 @@ describe('tickAgent subagent-missing auto-pause (AC 5)', () => {
 // AC 11 Sub-AC 2: shell-agent guard
 //
 // Agents freshly created via `hireAllSubagents` / `select-some` land on disk
-// as a "shell": aweek JSON wrapper + `.claude/agents/<slug>.md`, but NO
+// as a "shell": aweek JSON wrapper + `.opencode/agent/<slug>.md`, but NO
 // weekly plan files. Before Sub-AC 2 these flowed through the `selectNextTask`
 // path and surfaced as `no_approved_plan` — indistinguishable from a user
 // whose draft plan is waiting for approval. Sub-AC 2 adds an explicit

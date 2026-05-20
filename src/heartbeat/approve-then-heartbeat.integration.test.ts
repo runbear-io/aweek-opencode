@@ -139,12 +139,12 @@ describe('AC 7 — approval → heartbeat handoff (no per-agent crontab)', () =>
   });
 
   it('runHeartbeatForAll (aweek heartbeat --all entry point) dispatches one detached child per agent', async () => {
-    // A subagent .md file at .claude/agents/<slug>.md is required by the
+    // A subagent .md file at .opencode/agent/<slug>.md is required by the
     // tickAgent's subagent-file guard. The detached child the dispatcher
     // spawns will fail without it, but the dispatcher's contract is to
     // hand off and exit — so the parent-side assertions below don't
     // depend on the child succeeding.
-    const claudeAgentsDir = join(projectDir, '.claude', 'agents');
+    const claudeAgentsDir = join(projectDir, '.opencode', 'agent');
     await mkdir(claudeAgentsDir, { recursive: true });
 
     const { agentId } = await seedAgentWithPendingPlan({ agentsDir });
@@ -200,7 +200,7 @@ describe('AC 7 — approval → heartbeat handoff (no per-agent crontab)', () =>
     // dispatch, that processing happens in a separate OS process, so
     // here we drive the per-agent function directly. Same contract,
     // same disk handoff via WeeklyPlanStore.loadLatestApproved.
-    const claudeAgentsDir = join(projectDir, '.claude', 'agents');
+    const claudeAgentsDir = join(projectDir, '.opencode', 'agent');
     await mkdir(claudeAgentsDir, { recursive: true });
 
     const { agentId, week, task } = await seedAgentWithPendingPlan({ agentsDir });

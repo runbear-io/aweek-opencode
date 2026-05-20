@@ -1,14 +1,14 @@
 /**
  * Integration tests — heartbeat task runner + CLI session launch with SUBAGENT_REF.
  *
- * Post-refactor, every aweek agent is a 1-to-1 wrapper around a Claude Code
+ * Post-refactor, every aweek agent is a 1-to-1 wrapper around a OpenCode
  * subagent. The heartbeat task runner picks a task, and the CLI layer spawns:
  *
- *   claude --print --output-format stream-json --verbose --agent SUBAGENT_REF \
+ *   opencode run --format json --output-format stream-json --verbose --agent SUBAGENT_REF \
  *          --append-system-prompt RUNTIME_CONTEXT TASK
  *
  * Identity (name, role, system prompt, model, tools, skills, MCP servers)
- * lives EXCLUSIVELY in `.claude/agents/<slug>.md` and is resolved by Claude
+ * lives EXCLUSIVELY in `.opencode/agent/<slug>.md` and is resolved by Claude
  * Code via `--agent`. The aweek JSON carries only the `subagentRef` slug —
  * never an identity block.
  *
@@ -85,7 +85,7 @@ function makePlan(overrides = {}) {
 /**
  * Build a minimal agent config in the post-refactor shape.
  *
- * Identity is NOT present — it lives in `.claude/agents/<subagentRef>.md`.
+ * Identity is NOT present — it lives in `.opencode/agent/<subagentRef>.md`.
  * The aweek JSON carries only the slug (subagentRef) plus scheduling fields.
  *
  * By convention we set `id === subagentRef` to honour the
@@ -151,21 +151,13 @@ function createMockSpawn({ exitCode = 0, stdout = '', stderr = '', error = null 
 
 /** Assert the CLI args use the post-refactor invocation shape. */
 function assertSubagentFirstArgs(args, { subagentRef, taskDescription } = {}) {
-  // Required subagent-first flags.
-  assert.ok(args.includes('--print'), 'missing --print');
-  assert.ok(args.includes('--output-format'), 'missing --output-format');
-  const fmtIdx = args.indexOf('--output-format');
-  assert.equal(
-    args[fmtIdx + 1],
-    'stream-json',
-    '--output-format should be stream-json',
-  );
-  assert.ok(args.includes('--verbose'), 'missing --verbose (required with stream-json)');
+  // Required OpenCode subagent-first flags.
+  assert.equal(args[0], 'run', 'missing opencode run subcommand');
+  const fmtIdx = args.indexOf('--format');
+  assert.ok(fmtIdx >= 0, 'missing --format');
+  assert.equal(args[fmtIdx + 1], 'json', '--format should be json');
   assert.ok(args.includes('--agent'), 'missing --agent');
-  assert.ok(
-    args.includes('--append-system-prompt'),
-    'missing --append-system-prompt',
-  );
+  assert.ok(!args.includes('--append-system-prompt'), 'Claude append flag must not appear');
 
   // Legacy identity flag must be gone.
   assert.ok(
@@ -276,9 +268,8 @@ describe('heartbeat trigger → CLI session config (subagent-first)', () => {
       taskDescription: 'Write unit tests for parser module',
     });
 
-    // --append-system-prompt carries aweek runtime context only (no identity).
-    const appendIdx = cliArgs.indexOf('--append-system-prompt');
-    const runtime = cliArgs[appendIdx + 1];
+    // The positional prompt carries aweek runtime context only (no identity).
+    const runtime = cliArgs[cliArgs.length - 1];
     assert.ok(runtime.includes('## aweek Runtime Context'));
     assert.ok(runtime.includes(`Task ID: ${task.id}`));
     // Runtime context must NOT impersonate the agent (identity stays in .md).
@@ -402,7 +393,7 @@ describe('full pipeline: heartbeat → CLI session launch (subagent-first)', () 
 
     // Verify the CLI was invoked in the subagent-first shape.
     assert.equal(mockSpawn.calls.length, 1);
-    assert.equal(mockSpawn.calls[0].cmd, 'claude');
+    assert.equal(mockSpawn.calls[0].cmd, 'opencode');
     assertSubagentFirstArgs(mockSpawn.calls[0].args, {
       subagentRef: agentId,
       taskDescription: 'Generate weekly report',
@@ -442,7 +433,7 @@ describe('full pipeline: heartbeat → CLI session launch (subagent-first)', () 
       { spawnFn: mockSpawn }
     );
 
-    // Check the CLI args — identity is resolved by Claude Code from the
+    // Check the CLI args — identity is resolved by OpenCode from the
     // subagent .md file, NOT passed via argv.
     const call = mockSpawn.calls[0];
     const agentIdx = call.args.indexOf('--agent');
@@ -452,8 +443,7 @@ describe('full pipeline: heartbeat → CLI session launch (subagent-first)', () 
     // context — never agent identity strings. We reject impersonation
     // phrases like "You are NAME, a ROLE." while permitting the frame
     // sentence "You are running as a scheduled aweek heartbeat task."
-    const appendIdx = call.args.indexOf('--append-system-prompt');
-    const runtime = call.args[appendIdx + 1];
+    const runtime = call.args[call.args.length - 1];
     assert.ok(runtime.includes('## aweek Runtime Context'));
     assert.ok(runtime.includes(`Task ID: ${task.id}`));
     assert.ok(
@@ -501,8 +491,7 @@ describe('full pipeline: heartbeat → CLI session launch (subagent-first)', () 
 
     // Verify traceability: runtime context carries objective + week, user
     // prompt carries task id + description.
-    const appendIdx = mockSpawn.calls[0].args.indexOf('--append-system-prompt');
-    const runtime = mockSpawn.calls[0].args[appendIdx + 1];
+    const runtime = mockSpawn.calls[0].args[mockSpawn.calls[0].args.length - 1];
     assert.ok(runtime.includes(`Task ID: ${task.id}`));
     assert.ok(runtime.includes(`Objective ID: ${objectiveId}`));
     assert.ok(runtime.includes('Week: 2026-W17'));
@@ -723,7 +712,7 @@ describe('multi-agent parallel heartbeat → CLI sessions (subagent-first)', () 
     await rm(lockDir, { recursive: true, force: true });
   });
 
-  it('parallel agents each invoke claude CLI with their own --agent SUBAGENT_REF', async () => {
+  it('parallel agents each invoke OpenCode CLI with their own --agent SUBAGENT_REF', async () => {
     const agents = [
       {
         id: makeSubagentRef('writer'),
@@ -914,7 +903,7 @@ describe('CLI session launch options from heartbeat context (subagent-first)', (
 // ---------------------------------------------------------------------------
 
 describe('token usage parsing from heartbeat-triggered sessions (subagent-first)', () => {
-  it('parses token usage from standard claude CLI JSON output', async () => {
+  it('parses token usage from standard OpenCode CLI JSON output', async () => {
     const cliOutput = JSON.stringify({
       result: 'Task completed successfully.',
       usage: { input_tokens: 5000, output_tokens: 2000 },
@@ -1183,7 +1172,7 @@ describe('heartbeat → CLI subagent-first guardrails', () => {
     await rm(lockDir, { recursive: true, force: true });
   });
 
-  it('end-to-end: tick → buildSessionConfig → launchSession uses --print --agent <slug> and no --system-prompt', async () => {
+  it('end-to-end: tick → buildSessionConfig → launchSession uses opencode run --agent <slug> and no --system-prompt', async () => {
     const agentId = makeSubagentRef('guardrail');
     const task = makeTask({ description: 'Verify invocation shape' });
 
@@ -1211,7 +1200,7 @@ describe('heartbeat → CLI subagent-first guardrails', () => {
     const args = mockSpawn.calls[0].args;
 
     // Required post-refactor flags.
-    assert.ok(args.includes('--print'));
+    assert.equal(args[0], 'run');
     const agentIdx = args.indexOf('--agent');
     assert.ok(agentIdx >= 0);
     assert.equal(args[agentIdx + 1], agentId);
@@ -1226,7 +1215,7 @@ describe('heartbeat → CLI subagent-first guardrails', () => {
 
   it('buildSessionConfig throws when the agent JSON is missing subagentRef (post-refactor invariant)', () => {
     // Post-refactor, the slug is the sole link between aweek JSON and the
-    // Claude Code subagent .md. A missing slug MUST surface as a hard error
+    // OpenCode subagent .md. A missing slug MUST surface as a hard error
     // at session-build time rather than degrade into a silent identity-less
     // CLI invocation.
     const legacyShape = {

@@ -1,5 +1,5 @@
 /**
- * aweek — Claude Code skill system for managing multiple AI agents.
+ * aweek — OpenCode skill system for managing multiple AI agents.
  */
 export { AgentStore } from './storage/agent-store.js';
 // Shared agent-selection / storage helpers reused by every new /aweek:* skill.
@@ -94,7 +94,7 @@ export {
 // Hire skill — the /aweek:hire flow is routed through hire-route.js and
 // handled by the new wizard pieces (hire-create-new, hire-all, hire-select-some,
 // init-hire-menu). The old create-agent pipeline has been removed: identity
-// lives in .claude/agents/<slug>.md, not in the aweek JSON.
+// lives in .opencode/agent/<slug>.md, not in the aweek JSON.
 export {
   createNewSubagent,
   validateCreateNewInput,
@@ -145,7 +145,7 @@ export {
   formatCreateNewResult,
 } from './skills/hire-create-new-menu.js';
 // Subagent file primitives — single source of truth for the on-disk
-// `.claude/agents/<slug>.md` contract (path resolution, slug validation,
+// `.opencode/agent/<slug>.md` contract (path resolution, slug validation,
 // markdown rendering, collision-safe writes).
 export {
   SUBAGENTS_DIR_RELATIVE,
@@ -161,8 +161,8 @@ export {
   writeSubagentFile,
 } from './subagents/subagent-file.js';
 // Subagent discovery — combined project + user scope scanner used by the
-// hire wizard's pick-existing branch. Merges `.claude/agents/` and
-// `~/.claude/agents/`, filters out already-hired and plugin-namespaced
+// hire wizard's pick-existing branch. Merges `.opencode/agent/` and
+// `~/.opencode/agent/`, filters out already-hired and plugin-namespaced
 // slugs, and returns `{ slug, scope, path, hired }` entries.
 export {
   USER_SUBAGENT_SCOPE,
@@ -344,9 +344,9 @@ export {
   usageRecordSchema,
   usageLogSchema,
 } from './schemas/usage.schema.js';
-// CLI session launcher — spawns Claude Code CLI for agent task execution.
+// CLI session launcher — spawns OpenCode CLI for agent task execution.
 // Note: `buildSystemPrompt` was removed in the subagent refactor — identity
-// now lives in `.claude/agents/<slug>.md` and is injected by Claude Code via
+// now lives in `.opencode/agent/<slug>.md` and is injected by OpenCode via
 // the `--agents` flag, not by aweek. `buildRuntimeContext` replaces it as
 // the per-task runtime prompt builder.
 export {
@@ -760,7 +760,7 @@ export type {
 // Slack-aweek integration seed). Persists `{ claudeSessionId,
 // lastUsedAt }` under `.aweek/channels/slack/threads/<threadKey>.json`
 // so the second message in a Slack thread can `--resume` the same
-// Claude Code CLI session that the first message minted. Includes
+// OpenCode CLI session that the first message minted. Includes
 // 24h idle TTL with lazy GC on read.
 export {
   SLACK_THREADS_DIRNAME,

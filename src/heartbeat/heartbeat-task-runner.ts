@@ -172,7 +172,7 @@ export async function tickAgent(
         await _recordExecution(executionStore, agentId, now, 'skipped');
         const reason =
           pausedInfo.pausedReason === 'subagent_missing'
-            ? `Agent "${agentId}" is paused (subagent file missing). Restore .claude/agents/${agentId}.md before executing tasks.`
+            ? `Agent "${agentId}" is paused (subagent file missing). Restore .opencode/agent/${agentId}.md before executing tasks.`
             : `Agent "${agentId}" is paused (budget exhausted). Resume the agent before executing tasks.`;
         return {
           outcome: 'skipped',
@@ -186,9 +186,9 @@ export async function tickAgent(
 
     // Step 0a': Subagent-file guard — auto-pause when the backing .md is gone.
     //
-    // The subagent file at `.claude/agents/<slug>.md` (or the user-level
-    // `~/.claude/agents/<slug>.md`) is the single source of truth for
-    // identity: without it, Claude Code's `--agent <slug>` lookup fails and
+    // The subagent file at `.opencode/agent/<slug>.md` (or the user-level
+    // `~/.opencode/agent/<slug>.md`) is the single source of truth for
+    // identity: without it, OpenCode's `--agent <slug>` lookup fails and
     // any spawn would crash-loop. We therefore:
     //
     //   1. Resolve the subagentRef (falling back to the agentId when the
@@ -219,7 +219,7 @@ export async function tickAgent(
     //
     // Agents created via `hireAllSubagents` (or the `select-some` variant of
     // the `/aweek:init` post-setup menu) land on disk as "shells": a valid
-    // aweek JSON wrapper + a `.claude/agents/<slug>.md` subagent file, but
+    // aweek JSON wrapper + a `.opencode/agent/<slug>.md` subagent file, but
     // NO weekly plan files under `.aweek/agents/<slug>/weekly-plans/`. Ticking
     // such an agent through `selectNextTask` would work (it returns null, and
     // we'd fall through to the `no_approved_plan` branch), but conflating

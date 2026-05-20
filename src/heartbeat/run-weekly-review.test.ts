@@ -3,7 +3,7 @@
  *
  * Verifies that when a task with objectiveId === WEEKLY_REVIEW_OBJECTIVE_ID is
  * selected by the heartbeat tick, runHeartbeatForAgent:
- *   1. Does NOT launch a Claude Code CLI session.
+ *   1. Does NOT launch a OpenCode CLI session.
  *   2. Calls the review collector + generator pipeline.
  *   3. Writes the result to reviews/weekly-YYYY-Www.md inside the per-agent
  *      data directory.
@@ -39,7 +39,7 @@ const uid = () => randomBytes(4).toString('hex');
  * does not auto-pause the agent during tests.
  */
 async function writeSubagentStub(projectDir, slug) {
-  const dir = join(projectDir, '.claude', 'agents');
+  const dir = join(projectDir, '.opencode', 'agent');
   await mkdir(dir, { recursive: true });
   const path = join(dir, `${slug}.md`);
   await writeFile(

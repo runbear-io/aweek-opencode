@@ -6,7 +6,7 @@
  *   1. Initialize stores (agent, weekly-plan, execution, usage) rooted at projectDir
  *   2. Create scheduler with lock isolation
  *   3. Run heartbeat tick (select next task, mark in-progress)
- *   4. Launch a Claude Code CLI session for the selected task
+ *   4. Launch a OpenCode CLI session for the selected task
  *   5. Track token usage and enforce budget
  *
  * Designed to work when aweek is installed as an npm package — all file paths
@@ -177,9 +177,9 @@ export async function runHeartbeatForAgent(
   // dedup/shell/no-plan guards fire once per cron invocation).
   //
   // `projectDir` is forwarded so the tick's subagent-file guard can probe
-  // `<projectDir>/.claude/agents/<slug>.md` without relying on a CWD that
+  // `<projectDir>/.opencode/agent/<slug>.md` without relying on a CWD that
   // cron may not preserve. If that file is missing AND the user-level
-  // fallback (`~/.claude/agents/<slug>.md`) is also missing, the tick
+  // fallback (`~/.opencode/agent/<slug>.md`) is also missing, the tick
   // persists `pausedReason: 'subagent_missing'` and returns a skipped
   // outcome rather than spawning a session that would crash-loop.
   const tickResult = await tickAgent(agentId, {
