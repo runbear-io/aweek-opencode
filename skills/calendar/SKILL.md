@@ -57,7 +57,7 @@ Invalid input throws — the skill should surface the error message and re-ask.
 ### Step 3: Render the Calendar Grid
 
 The default output is a **GitHub-flavored markdown table** (`format: "markdown"`).
-Claude Code's terminal UI re-flows pipe tables to the available width, so the
+OpenCode's terminal UI re-flows pipe tables to the available width, so the
 calendar expands / contracts with the window instead of sitting in a fixed
 120-column box. Pass `format: "box"` only when the host cannot render markdown
 tables (e.g. raw log tails) — the Unicode box-drawing grid still works but its

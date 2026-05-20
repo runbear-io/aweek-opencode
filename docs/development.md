@@ -16,7 +16,7 @@ pnpm link --global
 
 `pnpm link --global` symlinks this checkout's `dist/bin/aweek.js`
 to the global `aweek` command, replacing any npm-installed copy.
-The Claude Code plugin's `SessionStart` hook sees `aweek` already
+The OpenCode plugin's `SessionStart` hook sees `aweek` already
 on `$PATH` and skips the npm install.
 
 ## Load the plugin from source
@@ -26,7 +26,7 @@ claude --plugin-dir .
 ```
 
 `/reload-plugins` picks up edits to `skills/*/SKILL.md` without
-restarting Claude Code.
+restarting OpenCode.
 
 ## Inner loop
 

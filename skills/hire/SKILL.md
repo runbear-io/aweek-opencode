@@ -7,12 +7,12 @@ trigger: aweek hire, hire agent, new agent, add agent, create agent, aweek creat
 # aweek:hire
 
 Hire a new aweek agent interactively. Each aweek agent is a **1-to-1 wrapper
-around a Claude Code subagent** defined in `.claude/agents/<slug>.md`. This
+around an OpenCode agent** defined in `.opencode/agent/<slug>.md`. This
 skill captures identity (name, description, system prompt) AND conducts a
 short interview to populate the agent's planning markdown. It writes three
 things:
 
-1. The subagent `.md` at `.claude/agents/<slug>.md`.
+1. The agent `.md` at `.opencode/agent/<slug>.md`.
 2. The aweek scheduling JSON shell at `.aweek/agents/<slug>.json`.
 3. A fully-written `plan.md` at `.aweek/agents/<slug>/plan.md`, built from
    the interview answers (not the blank template).
@@ -23,7 +23,7 @@ Branch B to schedule their first week — no editor round-trip required.
 The skill is a thin UX wrapper on top of `src/skills/hire-create-new-menu.js`
 (for the create-new branch) and `src/skills/hire-all.js` (when adopting an
 existing unhired subagent). All persistence and validation live in those
-modules — do not write agent JSON or `.claude/agents/<slug>.md` files
+modules — do not write agent JSON or `.opencode/agent/<slug>.md` files
 directly.
 
 ## Instructions
@@ -33,8 +33,8 @@ You MUST follow this exact workflow when this skill is invoked.
 ### Step 0: Route Between Pick-Existing and Create-New
 
 Before asking for any identity input, decide which branch of the wizard to
-run. The rule is simple: if there are one or more **unhired** Claude Code
-subagents already on disk under `.claude/agents/<slug>.md` (i.e. a file
+run. The rule is simple: if there are one or more **unhired** OpenCode
+agents already on disk under `.opencode/agent/<slug>.md` (i.e. a file
 exists but there is no matching `.aweek/agents/<slug>.json`), offer the
 user a choice between adopting one of them or creating a brand-new
 subagent. When none are available, skip the branching question and go
@@ -48,13 +48,13 @@ The JSON result has the shape
 `{ route: 'create-new' | 'choose', unhired: string[], forcedCreateNew: boolean }`.
 
 - **`route === 'create-new'`** (also `forcedCreateNew: true`): Tell the
-  user no unhired subagents were found under `.claude/agents/` and jump
+  user no unhired agents were found under `.opencode/agent/` and jump
   straight to Step 1 (create-new). Do NOT ask "Pick existing or Create
   new?" in this case.
 - **`route === 'choose'`**: Use `AskUserQuestion` to offer exactly two
   options:
   1. **Pick existing** — adopt one of the slugs listed in `unhired`.
-  2. **Create new** — write a fresh `.claude/agents/<slug>.md` via the
+  2. **Create new** — write a fresh `.opencode/agent/<slug>.md` via the
      Step 1 flow below.
 
 If the user picks **Create new**, proceed to Step 1. If the user picks
@@ -78,7 +78,7 @@ Do NOT proceed until all three fields are provided and non-empty.
 
 1. **Name** (required, 1-100 chars): Ask for the agent's name. It will be
    slugified into a filesystem-safe slug and used as the filename of
-   `.claude/agents/<slug>.md`, the aweek agent id, and the `subagentRef`.
+   `.opencode/agent/<slug>.md`, the aweek agent id, and the `subagentRef`.
    - Example: "Content Writer" → slug `content-writer`
    - Must contain at least one alphanumeric character.
 
@@ -86,7 +86,7 @@ Do NOT proceed until all three fields are provided and non-empty.
    `description:` frontmatter field on the new `.md`.
    - Example: "Writes weekly research briefs and summaries."
 
-3. **System Prompt** (required): The prompt body Claude Code will use
+3. **System Prompt** (required): The prompt body OpenCode will use
    when this subagent runs. Written verbatim as the body of the new
    `.md`.
    - Example: "You are a meticulous research assistant who produces
@@ -148,7 +148,7 @@ Three failure modes, each with its own remediation:
   summary so the user sees which slug failed and why.
 
 Adoption is a first-class outcome, not a failure: when
-`.claude/agents/<slug>.md` already exists, the helper returns
+`.opencode/agent/<slug>.md` already exists, the helper returns
 `subagent.adopted: true` and keeps the on-disk `.md` verbatim. The typed
 description + system prompt are discarded per the "single source of
 truth" constraint. Tell the user adoption happened and display
@@ -271,5 +271,5 @@ After a successful hire + interview, tell the user:
 
 Agents are stored in `.aweek/agents/<agent-id>.json` relative to the
 project root. Identity data (name, description, system prompt) lives in
-`.claude/agents/<agent-id>.md` and is the single source of truth — edit
+`.opencode/agent/<agent-id>.md` and is the single source of truth — edit
 that file directly to rename or re-prompt the agent.

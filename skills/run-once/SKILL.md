@@ -23,7 +23,7 @@ Running an ad-hoc task costs tokens (counted against the agent's weekly budget e
 
 ## Instructions
 
-You MUST follow this exact workflow when this skill is invoked. All persistence goes through `src/skills/run-once.js` via the dispatcher — never spawn Claude Code CLI sessions directly.
+You MUST follow this exact workflow when this skill is invoked. All persistence goes through `src/skills/run-once.js` via the dispatcher — never spawn OpenCode CLI sessions directly.
 
 ### Step 1: Pick the target agent
 
@@ -77,7 +77,7 @@ echo '{
 
 Replace placeholders with JSON-escaped values. Omit `title` if the user didn't supply one so the default applies.
 
-The call blocks until the Claude Code CLI session finishes. On a fresh aweek agent this may take seconds to several minutes.
+The call blocks until the OpenCode CLI session finishes. On a fresh aweek agent this may take seconds to several minutes.
 
 ### Step 5: Present the result
 

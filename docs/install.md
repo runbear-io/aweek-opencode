@@ -1,22 +1,24 @@
 # Install
 
-aweek ships as a Claude Code plugin.
+aweek ships as an OpenCode-focused fork with the `aweek` CLI and `/aweek:*` skills.
 
 ## Requirements
 
 - macOS 10.15 (Catalina) or newer. Linux and Windows aren't
   supported yet.
 - Node.js 20 or 22.
-- An active Claude Code session.
+- An active OpenCode session.
 
 ## Install
 
 ```bash
-/plugin install aweek@runbear-io
+pnpm install
+pnpm build
+pnpm link --global
 ```
 
-The plugin's `SessionStart` hook installs the `aweek` CLI from npm
-on first launch.
+This fork uses the local package entrypoint. Link it globally while developing,
+then run `aweek --help` to confirm the CLI is available.
 
 ## Next: [Quickstart](/quickstart)
 

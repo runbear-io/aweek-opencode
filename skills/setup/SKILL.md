@@ -17,13 +17,12 @@ heartbeat that drives agent execution.
 
 The heartbeat is installed via the platform's native scheduler:
 
-- **macOS** → a launchd user agent at `~/Library/LaunchAgents/io.aweek.heartbeat.<hash>.plist`. This is the default on darwin because cron jobs can't access the macOS Keychain, and Claude Code's subscription OAuth tokens live there — the launchd user agent runs inside your aqua session, so Keychain access works exactly like from Terminal.
+- **macOS** → a launchd user agent at `~/Library/LaunchAgents/io.aweek.heartbeat.<hash>.plist`. This is the default on darwin because cron jobs can't access the macOS Keychain, and OpenCode's local auth context may depend on the user session — the launchd user agent runs inside your aqua session, so Keychain access works exactly like from Terminal.
 - **Linux / other POSIX** → a crontab entry (`*/10 * * * *`). If a legacy crontab entry exists on a macOS machine from an earlier aweek version, it is migrated automatically the next time `/aweek:setup` installs the launchd agent.
 
-Slash-command discovery is handled by the Claude Code plugin system — this
+Slash-command discovery is handled by the OpenCode skill system — this
 skill does not copy markdown into `.claude/commands/`. Users who installed
-aweek via `/plugin install aweek@…` already have every `/aweek:*` command
-available.
+or linked this fork already have every `/aweek:*` command available.
 
 This skill is a thin UX wrapper on top of `src/skills/setup.ts`. All filesystem
 mutations, crontab writes, and idempotency checks live in that module — do
@@ -177,7 +176,7 @@ Infrastructure setup is just the foundation; the user's real goal is to have at
 least one working agent. After the summary prints, always run the post-init
 hire decision. The flow adapts to the project's current state:
 
-- When **at least one unhired subagent** exists under `.claude/agents/<slug>.md`
+- When **at least one unhired agent** exists under `.opencode/agent/<slug>.md`
   (i.e. the subagent `.md` is on disk but there is no matching
   `.aweek/agents/<slug>.json`), show the full **four-option** menu.
 - When **no unhired subagents** exist, **skip the menu entirely and
@@ -240,10 +239,10 @@ The returned object has one of two shapes:
     "route": "create-new",
     "slugs": [],
     "bulk": false,
-    "reason": "No unhired subagents were found under .claude/agents/. Auto-delegating to /aweek:hire (create-new) — there is nothing to adopt and the only useful next action is to create a new agent.",
+    "reason": "No unhired subagents were found under .opencode/agent/. Auto-delegating to /aweek:hire (create-new) — there is nothing to adopt and the only useful next action is to create a new agent.",
     "fallThrough": true
   },
-  "reason": "No unhired subagents were found under .claude/agents/. Auto-delegating to /aweek:hire (create-new) — there is nothing to adopt and the only useful next action is to create a new agent."
+  "reason": "No unhired subagents were found under .opencode/agent/. Auto-delegating to /aweek:hire (create-new) — there is nothing to adopt and the only useful next action is to create a new agent."
 }
 ```
 
@@ -309,7 +308,7 @@ Dispatch based on the descriptor:
   `hireAllSubagents` handler (`src/skills/hire-all.js`). The handler iterates
   internally, wrapping every slug with a minimal aweek scheduling JSON shell
   (empty goals / plans, default budget — identity already lives in
-  `.claude/agents/<slug>.md`). Per-slug outcomes land under `created` /
+  `.opencode/agent/<slug>.md`). Per-slug outcomes land under `created` /
   `skipped` / `failed` so you can echo the summary verbatim:
 
   ```bash
@@ -338,7 +337,7 @@ Dispatch based on the descriptor:
   second `AskUserQuestion` (a multi-select) before the wrapper pass.
 - **`create-new`** (`bulk: false`): delegate to `/aweek:hire`'s create-new
   wizard so the user collects the three-field identity (name, description,
-  system prompt) and both the `.claude/agents/<slug>.md` AND the aweek JSON
+  system prompt) and both the `.opencode/agent/<slug>.md` AND the aweek JSON
   wrapper land together. Do not pre-fill any of the three fields; the wizard
   collects them interactively.
 
@@ -357,7 +356,7 @@ Dispatch based on the descriptor:
   Alternatively, when the three identity fields have already been collected
   (e.g. from a non-interactive test harness), call `runCreateNewHire` to run
   the same two-step flow the wizard's Step 1a + 6b would run — it writes or
-  adopts `.claude/agents/<slug>.md` via `createNewSubagent`, then delegates
+  adopts `.opencode/agent/<slug>.md` via `createNewSubagent`, then delegates
   to `hireAllSubagents` so the aweek JSON shell shape matches every other
   menu branch:
 
@@ -406,7 +405,7 @@ Dispatch based on the descriptor:
     Surface the nested `formatHireAllSummary` block so the user sees which
     slug failed and why.
 
-  Adoption is a first-class outcome, not a failure: when `.claude/agents/<slug>.md`
+  Adoption is a first-class outcome, not a failure: when `.opencode/agent/<slug>.md`
   already exists, the helper returns `subagent.adopted: true` and keeps the
   on-disk `.md` verbatim. The typed description + system prompt are
   discarded per the "single source of truth" constraint. Tell the user
@@ -426,7 +425,7 @@ validation-and-dispatch glue.
 **Step 5.2b-1 — Build the multi-select payload.** Use `buildSelectSomeChoices`
 to turn `menu.unhired` into a ready-to-show `AskUserQuestion` payload. Each
 choice is enriched with the live `name` + `description` from
-`.claude/agents/<slug>.md` so users see what they are picking:
+`.opencode/agent/<slug>.md` so users see what they are picking:
 
 ```bash
 MENU=$(aweek exec setup-hire-menu buildInitHireMenu)

@@ -1,10 +1,10 @@
 # Skills
 
-aweek ships eight Claude Code skills — capabilities the plugin
-runtime exposes via `/aweek:[name]` invocation. Each skill's
+aweek ships OpenCode skills — capabilities exposed via `/aweek:[name]`
+invocation. Each skill's
 markdown lives in `skills/[name]/SKILL.md` and shells out to
 `aweek exec [module] [fn]`. No skill writes `.aweek/` JSON or
-`.claude/agents/[slug].md` directly; all persistence and
+`.opencode/agent/[slug].md` directly; all persistence and
 validation lives in `src/skills/*.ts`.
 
 ## Reference table
@@ -13,7 +13,7 @@ validation lives in `src/skills/*.ts`.
 |-------|---------|
 | [`/aweek:setup`](#aweek-setup) | Explicitly bootstrap a project: create `.aweek/`, optionally install the heartbeat, route into `/aweek:hire`. Usually auto-called by the first skill you run. |
 | [`/aweek:teardown`](#aweek-teardown) | Remove the heartbeat and/or `.aweek/` data from a project. |
-| [`/aweek:hire`](#aweek-hire) | Identity-only agent creation. Adopts an unhired `.claude/agents/[slug].md` or writes a new one. |
+| [`/aweek:hire`](#aweek-hire) | Identity-only agent creation. Adopts an unhired `.opencode/agent/[slug].md` or writes a new one. |
 | [`/aweek:plan`](#aweek-plan) | Single entry point for goal / monthly / weekly adjustments **and** pending weekly plan approval. |
 | [`/aweek:manage`](#aweek-manage) | Lifecycle ops: resume, top up, pause, delete. |
 | [`/aweek:summary`](#aweek-summary) | Compact dashboard table across all agents with optional drill-down. |
@@ -41,7 +41,7 @@ Steps, in order:
    project directory so multiple aweek installs coexist. Heartbeat
    install requires explicit confirmation via `AskUserQuestion`.
 3. Route into a four-option hire menu:
-   - `hire-all` — adopt every unhired subagent under `.claude/agents/`.
+   - `hire-all` — adopt every unhired agent under `.opencode/agent/`.
    - `select-some` — multi-select adoption.
    - `create-new` — go straight to `/aweek:hire`.
    - `skip` — exit without hiring.
@@ -62,7 +62,7 @@ Both require explicit `AskUserQuestion` confirmation.
 
 Identity-only agent creation. Two paths:
 
-- **Adopt** an existing `.claude/agents/[slug].md` (project or user
+- **Adopt** an existing `.opencode/agent/[slug].md` (project or user
   scope). The on-disk markdown is the single source of truth — typed
   description and system prompt are discarded in favor of what's there.
 - **Create new** — collect three fields (name, description, system
@@ -102,7 +102,7 @@ Lifecycle ops on a single agent:
 | `pause` | Halt the agent at the next heartbeat tick. |
 | `delete` | Remove `.aweek/agents/[slug].json`. Optionally delete the `.md` too (destructive — confirms first). |
 
-Identity edits go through `.claude/agents/[slug].md` directly — there
+Identity edits go through `.opencode/agent/[slug].md` directly — there
 is no `/aweek:edit-identity`.
 
 ## /aweek:summary

@@ -4,7 +4,7 @@ layout: home
 hero:
   name: aweek
   text: A team that runs the week.
-  tagline: Claude Code is the doer. aweek is the planner. Hire AI agents, give them weekly plans and a token budget, then walk away.
+  tagline: OpenCode is the doer. aweek is the planner. Hire AI agents, give them weekly plans and a token budget, then walk away.
   actions:
     - theme: brand
       text: Get started
@@ -22,12 +22,12 @@ features:
   - title: Per-agent token budgets
     details: A weekly cap per agent. When it runs out, the agent pauses until you resume or top up — no surprise spend.
   - title: Plain files, no database
-    details: Identity in .claude/agents/[slug].md, scheduling in .aweek/agents/[slug].json. Schema-validated, atomic, 2,000+ tests.
+    details: Identity in .opencode/agent/[slug].md, scheduling in .aweek/agents/[slug].json. Schema-validated, atomic, 2,000+ tests.
   - title: One heartbeat, many agents
     details: A 10-minute launchd tick wakes each agent in turn, drains their inbox, picks the next due task, and records token usage.
   - title: Agents hand off to each other
     details: aweek delegate-task drops work into another agent's inbox. Build research → draft → editor → distributor pipelines.
-  - title: Lives inside Claude Code
+  - title: Lives inside OpenCode
     details: Skills for hire, plan, calendar, summary, manage — invoked via aweek [name]. No new UI; your terminal is the dashboard.
 ---
 

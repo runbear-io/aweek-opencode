@@ -10,12 +10,12 @@ Slug-returning filter over the aweek agent roster. Use this skill any time a
 request names a *subset* of agents rather than a single one — e.g. "the active
 marketers", "every paused researcher", "agents whose persona mentions X.com".
 Reads identity (name, description, system prompt) live from
-`.claude/agents/<slug>.md`, and lifecycle state from the existing stores; never
+`.opencode/agent/<slug>.md`, and lifecycle state from the existing stores; never
 mutates anything.
 
 Downstream skills (`/aweek:plan`, `/aweek:manage`, future `/aweek:bulk-plan`)
 are expected to consume the `agents[].id` list from this skill's JSON result
-instead of hand-rolling `grep` over `.claude/agents/*.md`.
+instead of hand-rolling `grep` over `.opencode/agent/*.md`.
 
 ## Filters
 
@@ -205,7 +205,7 @@ Matched: 1 / 7 agent(s)
 ## Data sources
 
 - Identity (`name`, `description`, system-prompt `body`) — read live from
-  `.claude/agents/<slug>.md` via `readSubagentIdentity`.
+  `.opencode/agent/<slug>.md` via `readSubagentIdentity`.
 - Lifecycle state, weekly plan, budget — `gatherAllAgentStatuses` from
   `src/skills/status.js` (same source `/aweek:summary` uses).
 - No writes. Nothing in this skill mutates state.

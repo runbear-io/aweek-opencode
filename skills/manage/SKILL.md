@@ -14,7 +14,7 @@ Manage the lifecycle of an existing aweek agent. This skill is the consolidated 
 4. **Delete / archive** — permanently remove the agent config file — destructive
 
 Identity fields (`name`, `description`, system prompt) live in
-`.claude/agents/<slug>.md` and are edited directly on that file — aweek
+`.opencode/agent/<slug>.md` and are edited directly on that file — aweek
 does not own them.
 
 The skill is a thin UX wrapper on top of `src/skills/manage.js`, which re-exports the canonical resume pipeline from `src/skills/resume-agent.js` and adds pause/delete operations. Do **not** edit agent JSON files directly — always go through the Node modules so schema validation and `updatedAt` timestamps stay correct.
@@ -46,7 +46,7 @@ Ask the user which lifecycle operation they want to perform using AskUserQuestio
 - `delete` — Permanently delete an agent (destructive)
 - `cancel` — Exit without changing anything
 
-Identity fields live in `.claude/agents/<slug>.md` — edit that file
+Identity fields live in `.opencode/agent/<slug>.md` — edit that file
 directly to rename or re-prompt the agent.
 
 If they choose `cancel`, stop here.
@@ -159,15 +159,15 @@ Then ask the user to **explicitly confirm** via AskUserQuestion (phrase it as "T
 
 After (and only after) a yes answer to the main confirmation, ask a second AskUserQuestion:
 
-> "Also delete `.claude/agents/NAME.md`? (the subagent identity file — defaults to keep)"
+> "Also delete `.opencode/agent/NAME.md`? (the subagent identity file — defaults to keep)"
 >
 > Options:
-> 1. **Keep** `.claude/agents/NAME.md` (default, recommended)
-> 2. Delete `.claude/agents/NAME.md` too
+> 1. **Keep** `.opencode/agent/NAME.md` (default, recommended)
+> 2. Delete `.opencode/agent/NAME.md` too
 
 Replace `NAME` with the target agent id (which equals the subagent slug). The aweek agent JSON owns scheduling state only — the subagent `.md` file is the identity source of truth and may be shared with other tooling, so the safe default is to keep it. Only set `deleteSubagentMd: true` when the user explicitly picks "Delete" in this second question.
 
-Only delete project-level subagent files. Never touch `~/.claude/agents/`.
+Only delete project-level subagent files. Never touch `~/.config/opencode/agent/`.
 
 Then run:
 
@@ -237,9 +237,9 @@ This will permanently delete agent ContentWriter. This cannot be undone. Proceed
 
 User: yes
 
-Also delete `.claude/agents/contentwriter.md`? (defaults to keep)
-  1. Keep .claude/agents/contentwriter.md (default, recommended)
-  2. Delete .claude/agents/contentwriter.md too
+Also delete `.opencode/agent/contentwriter.md`? (defaults to keep)
+  1. Keep .opencode/agent/contentwriter.md (default, recommended)
+  2. Delete .opencode/agent/contentwriter.md too
 
 User: 1 (keep)
 
@@ -249,7 +249,7 @@ Agent "ContentWriter" (contentwriter) has been deleted.
 Removed: ContentWriter — role: writes articles
 Lost: 2 goal(s), 4 weekly plan(s).
 
-Subagent file kept: .claude/agents/contentwriter.md
+Subagent file kept: .opencode/agent/contentwriter.md
 
 This action cannot be undone.
 ```

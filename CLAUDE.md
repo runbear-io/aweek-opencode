@@ -1,12 +1,12 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to OpenCode (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
 
-**aweek** — a Claude Code plugin for managing multiple AI agents with scheduled routines. Each aweek agent is a 1-to-1 wrapper around a Claude Code **subagent** defined in `.claude/agents/<slug>.md`. The `.md` file owns identity (name, description, system prompt); the aweek JSON at `.aweek/agents/<slug>.json` owns scheduling state (long-term goals, monthly/weekly plans, budget). A 10-minute heartbeat installed as a per-project **launchd user agent** (cron fallback on non-macOS — see the `installHeartbeat` dispatcher at `src/skills/setup.ts`) triggers Claude Code CLI sessions that execute the next pending task per agent, tracks token usage against a weekly budget, and pauses agents that exhaust their budget. The supported user-facing platform is **macOS only for now**; the cron backend exists in code but is not promoted in README.md or the docs site.
+**aweek** — a OpenCode plugin for managing multiple AI agents with scheduled routines. Each aweek agent is a 1-to-1 wrapper around a OpenCode **subagent** defined in `.opencode/agent/<slug>.md`. The `.md` file owns identity (name, description, system prompt); the aweek JSON at `.aweek/agents/<slug>.json` owns scheduling state (long-term goals, monthly/weekly plans, budget). A 10-minute heartbeat installed as a per-project **launchd user agent** (cron fallback on non-macOS — see the `installHeartbeat` dispatcher at `src/skills/setup.ts`) triggers OpenCode CLI sessions that execute the next pending task per agent, tracks token usage against a weekly budget, and pauses agents that exhaust their budget. The supported user-facing platform is **macOS only for now**; the cron backend exists in code but is not promoted in README.md or the docs site.
 
-Slash-command distribution is handled by the Claude Code plugin system (manifest at `.claude-plugin/plugin.json`, hooks at `.claude-plugin/hooks.json`). Users install via `/plugin install aweek@<marketplace>`; the `SessionStart` hook auto-installs the `aweek` CLI via `npm i -g aweek` if it isn't already on PATH.
+Slash-command distribution is handled by the OpenCode plugin system (manifest at `.claude-plugin/plugin.json`, hooks at `.claude-plugin/hooks.json`). Users install via `/plugin install aweek@<marketplace>`; the `SessionStart` hook auto-installs the `aweek` CLI via `npm i -g aweek` if it isn't already on PATH.
 
 ## Development Environment
 
@@ -40,15 +40,15 @@ The SPA build output (`src/serve/spa/dist/` in source, copied to `dist/src/serve
 
 ## Skills
 
-Skill markdown lives in `skills/<name>/SKILL.md`. Each step shells out to `aweek exec <module> <fn>` via the registry in `src/cli/dispatcher.ts`. All persistence and validation lives in `src/skills/*.ts` — never write `.aweek/` JSON or `.claude/agents/<slug>.md` files directly.
+Skill markdown lives in `skills/<name>/SKILL.md`. Each step shells out to `aweek exec <module> <fn>` via the registry in `src/cli/dispatcher.ts`. All persistence and validation lives in `src/skills/*.ts` — never write `.aweek/` JSON or `.opencode/agent/<slug>.md` files directly.
 
 | Skill | File | Purpose |
 |-------|------|---------|
 | `aweek setup` | `skills/setup/SKILL.md` | Explicitly bootstrap a project: create `.aweek/`, optionally install the launchd heartbeat (cron fallback off-macOS), then route into `aweek hire`. Auto-called by every other skill on first run — users rarely need this directly |
 | `aweek teardown` | `skills/teardown/SKILL.md` | Remove the heartbeat and/or `.aweek/` data from a project. Both operations are destructive and confirmation-gated |
-| `aweek hire` | `skills/hire/SKILL.md` | Identity-only agent creation. Adopts an unhired `.claude/agents/<slug>.md` or writes a new one with three fields (name, description, system prompt). Goals/plans are added later via `aweek plan`. Auto-bootstraps on first run |
+| `aweek hire` | `skills/hire/SKILL.md` | Identity-only agent creation. Adopts an unhired `.opencode/agent/<slug>.md` or writes a new one with three fields (name, description, system prompt). Goals/plans are added later via `aweek plan`. Auto-bootstraps on first run |
 | `aweek plan` | `skills/plan/SKILL.md` | Single entry point for goal/monthly/weekly adjustments **and** pending weekly plan approval. Auto-bootstraps on first run |
-| `aweek manage` | `skills/manage/SKILL.md` | Lifecycle ops: resume, top-up, pause, delete. Identity edits go through the `.claude/agents/<slug>.md` file directly. Auto-bootstraps on first run |
+| `aweek manage` | `skills/manage/SKILL.md` | Lifecycle ops: resume, top-up, pause, delete. Identity edits go through the `.opencode/agent/<slug>.md` file directly. Auto-bootstraps on first run |
 | `aweek summary` | `skills/summary/SKILL.md` | Compact dashboard table across all agents with optional drill-down |
 | `aweek query` | `skills/query/SKILL.md` | Filter the roster by role / status / persona keyword / budget and return the matching slug list for downstream skills |
 | `aweek calendar` | `skills/calendar/SKILL.md` | Interactive weekly-plan calendar grid for one agent (numbered task selection, view options, inline status edits). Auto-bootstraps on first run |
@@ -58,7 +58,7 @@ Skill markdown lives in `skills/<name>/SKILL.md`. Each step shells out to `aweek
 
 ### Subagent ↔ aweek contract
 
-- Each aweek agent has the same slug as its subagent. The slug is the filename of both `.claude/agents/<slug>.md` and `.aweek/agents/<slug>.json`.
+- Each aweek agent has the same slug as its subagent. The slug is the filename of both `.opencode/agent/<slug>.md` and `.aweek/agents/<slug>.json`.
 - The `.md` is the **single source of truth** for identity. When `aweek hire` adopts an existing `.md`, the user's typed description and system prompt are discarded in favor of what is on disk.
 - Plugin-namespaced subagents (slugs prefixed `oh-my-claudecode-`, `geo-`, etc.) are intentionally excluded from adoption.
 - `aweek hire` and the four-option init menu (`hire-all`, `select-some`, `create-new`, `skip`) are the only sanctioned ways to create the `.md`/`.json` pair.
@@ -89,7 +89,7 @@ The underlying adapters refuse to run without `confirmed: true` — do not bypas
 
 ``aweek setup` installs (auto-called by every skill on first run) a 10-minute heartbeat that invokes `aweek heartbeat` (the published `dist/bin/aweek.js`). The install path is platform-routed (`installHeartbeat` in `src/skills/setup.ts`):
 
-- **macOS (`process.platform === 'darwin'`)** — writes a launchd user agent plist at `~/Library/LaunchAgents/io.aweek.heartbeat.<hash>.plist` (label prefix `LAUNCHD_LABEL_PREFIX`, hash derived from the absolute project dir so multiple aweek installs coexist) and bootstraps it with `launchctl bootstrap gui/<uid> <plist>`. Tick rate is `StartInterval = 600` seconds. Implementation: `src/skills/launchd.ts`. **Why launchd over cron on macOS:** cron-invoked processes run outside the aqua session and can't reach the user's Keychain, so Claude Code's OAuth subscription tokens are invisible to a cron-launched `claude`. launchd user agents inherit Keychain access exactly like Terminal.
+- **macOS (`process.platform === 'darwin'`)** — writes a launchd user agent plist at `~/Library/LaunchAgents/io.aweek.heartbeat.<hash>.plist` (label prefix `LAUNCHD_LABEL_PREFIX`, hash derived from the absolute project dir so multiple aweek installs coexist) and bootstraps it with `launchctl bootstrap gui/<uid> <plist>`. Tick rate is `StartInterval = 600` seconds. Implementation: `src/skills/launchd.ts`. **Why launchd over cron on macOS:** cron-invoked processes run outside the aqua session and can't reach the user's Keychain, so OpenCode's OAuth subscription tokens are invisible to a cron-launched `claude`. launchd user agents inherit Keychain access exactly like Terminal.
 - **Other platforms** — appends a `*/10 * * * *` line to the user crontab, fenced by a `# aweek:project-heartbeat:<projectDir>` marker. Implementation: `defaultReadCrontab` / `defaultWriteCrontab` inside `src/skills/setup.ts`. The legacy `src/heartbeat/crontab-manager.ts` per-agent path was removed; the project-level entry is now the only automated crontab interaction in aweek.
 
 Both paths converge on the same heartbeat tick:
@@ -97,7 +97,7 @@ Both paths converge on the same heartbeat tick:
 1. Acquires a heartbeat-level lock (`src/heartbeat/heartbeat-lock.ts`) to prevent overlapping ticks.
 2. For each agent, acquires a per-agent lock (`src/lock/lock-manager.ts`), then drains delegated inbox tasks and the per-agent FIFO queue (`src/heartbeat/locked-session-runner.ts`, `src/queue/task-queue.ts`, `src/heartbeat/inbox-processor.ts`).
 3. Selects the next pending task from the active weekly plan (`src/heartbeat/task-selector.ts`).
-4. Launches a Claude Code CLI session (`src/execution/cli-session.ts`) with the task prompt + the subagent identity loaded via `--agents`. The session executor (`src/execution/session-executor.ts`) records token usage automatically.
+4. Launches a OpenCode CLI session (`src/execution/cli-session.ts`) with the task prompt + the subagent identity loaded via `--agents`. The session executor (`src/execution/session-executor.ts`) records token usage automatically.
 5. Enforces the weekly budget (`src/services/budget-enforcer.ts`) and pauses the agent on exhaustion. `aweek manage` resume / top-up clears the pause.
 
 ### Plan model
@@ -136,7 +136,7 @@ DST seams are handled explicitly: `localWallClockToUtc` returns the first instan
 
 ### Subagent discovery
 
-`src/subagents/subagent-discovery.ts` scans both `.claude/agents/` (project) and `~/.claude/agents/` (user) and returns `{ slug, scope, path, hired }` records. The hire wizard's pick-existing branch and the init four-option menu both consume this list, filtering out plugin-namespaced and already-hired slugs.
+`src/subagents/subagent-discovery.ts` scans both `.opencode/agent/` (project) and `~/.config/opencode/agent/` (user) and returns `{ slug, scope, path, hired }` records. The hire wizard's pick-existing branch and the init four-option menu both consume this list, filtering out plugin-namespaced and already-hired slugs.
 
 ### Slack channel (`aweek serve` embedded)
 
@@ -146,7 +146,7 @@ DST seams are handled explicitly: `localWallClockToUtc` returns the first instan
 
 **Library dep.** Slack adapter and streaming bridge come from the `agentchannels` npm package (`^0.2.0`), wired in via the standard `dependencies` block in `package.json`. The public exports `SlackAdapter`, `StreamingBridge`, `SlackManifestAPI`, and the `Backend` / `ResolveBackendHook` / `BackendRegistry` types live on the package's main entry point. Bumping the dep range is a normal package upgrade — no `file:` workspace dance is needed.
 
-**Per-thread Backend.** `src/channels/slack/project-claude-backend.ts` (`ProjectClaudeBackend`) implements agentchannels' `Backend` contract by spawning `claude --print --output-format stream-json --verbose --dangerously-skip-permissions [--resume <id>] [--append-system-prompt <banner>]` via `spawnProjectClaudeSession` in `src/execution/cli-session.ts`. The `--dangerously-skip-permissions` flag mirrors `permissionMode='bypassPermissions'` + `allowDangerouslySkipPermissions=true` (see `src/serve/data/chat.ts` after commit `bfd1e14`) and is scoped to Slack runs only — heartbeat runs do NOT use it. `backend_kind` is the literal `'project-claude'`; reserved as a string union for future per-subagent backends.
+**Per-thread Backend.** `src/channels/slack/project-claude-backend.ts` (`ProjectClaudeBackend`) implements agentchannels' `Backend` contract by spawning `opencode run --format json --output-format stream-json --verbose --dangerously-skip-permissions [--resume <id>] [--append-system-prompt <banner>]` via `spawnProjectClaudeSession` in `src/execution/cli-session.ts`. The `--dangerously-skip-permissions` flag mirrors `permissionMode='bypassPermissions'` + `allowDangerouslySkipPermissions=true` (see `src/serve/data/chat.ts` after commit `bfd1e14`) and is scoped to Slack runs only — heartbeat runs do NOT use it. `backend_kind` is the literal `'project-claude'`; reserved as a string union for future per-subagent backends.
 
 **Stream-event adapter.** `src/serve/slack-stream-event-parser.ts` translates the CLI's stream-json NDJSON lines into agentchannels `AgentStreamEvent`s (`text_delta`, `tool_use`, `tool_result`, `done`, `error`). Out-of-band metadata — the leading `system init` line's `session_id` and the terminal `result` line's token usage — surface via `onSessionInit` / `onResult` callbacks rather than the event union. The `StreamEventQueue` is a backpressure-safe push/pull bridge between the synchronous `onStdoutLine` callback and the agentchannels async iterator.
 
@@ -210,12 +210,12 @@ src/
                                 # slack-thread-store.ts (per-thread sessionId + 24h lazy-GC TTL),
                                 # slack-usage-store.ts (Slack-only `.aweek/channels/slack/usage.json` bucket)
   channels/slack/               # Slack-channel Backend implementation (NOT shared with the heartbeat)
-    project-claude-backend.ts   #   `Backend` impl that spawns `claude --print` per Slack turn
+    project-claude-backend.ts   #   `Backend` impl that spawns `opencode run --format json` per Slack turn
     backend-factory.ts          #   Wires `ProjectClaudeBackend` to slack-thread-store persistence
     replay-integration.test.ts  #   End-to-end replay-driven test: fake Slack message →
                                 #   real bridge / backend / parser → fake CLI; asserts streamed
                                 #   reply text + `.aweek/channels/slack/threads/*.json` mutation
-  subagents/                    # .claude/agents/<slug>.md primitives + discovery — .ts
+  subagents/                    # .opencode/agent/<slug>.md primitives + discovery — .ts
   skills/                       # Skill business logic — .ts
     setup.ts, setup-hire-menu.ts
     hire.ts, hire-route.ts, hire-create-new.ts, hire-create-new-menu.ts,
@@ -230,7 +230,7 @@ src/
                                 # The launchd-vs-cron install side lives in
                                 # src/skills/setup.ts + src/skills/launchd.ts;
                                 # this directory has no scheduler-install code.
-  execution/                    # Claude Code CLI session launcher + tracker — .ts
+  execution/                    # OpenCode CLI session launcher + tracker — .ts
                                 # cli-session.ts also exports `spawnProjectClaudeSession`,
                                 # the Slack-mode entry that emits `--dangerously-skip-permissions`
                                 # and optional `--resume <id>` / `--append-system-prompt <banner>`

@@ -7,7 +7,7 @@ Not installed yet? Start with [Install](/install).
 
 ## 1. Hire your first agent
 
-Open Claude Code in any project directory and run:
+Open OpenCode in any project directory and run:
 
 ```text
 aweek hire
@@ -27,7 +27,7 @@ over these steps (e.g. to reset a previous "skip heartbeat" decision).
 Identity-only — pick a slug, name, and write the system prompt that
 defines what this agent does. aweek writes two files:
 
-- `.claude/agents/[slug].md` — the Claude Code subagent (single
+- `.opencode/agent/[slug].md` — the OpenCode agent (single
   source of truth for identity).
 - `.aweek/agents/[slug].json` — scheduling state (goals, plans,
   budget).
@@ -56,7 +56,7 @@ tick:
 
 1. Drain delegated inbox tasks.
 2. Pick the next due task from the active weekly plan.
-3. Launch a fresh Claude Code CLI session with the agent's identity
+3. Launch a fresh OpenCode CLI session with the agent's identity
    and the task prompt.
 4. Record token usage; pause the agent if its weekly budget is
    exhausted.
@@ -79,7 +79,7 @@ The full reference lives in [Skills](/skills).
 
 Drop a `.env` at `.aweek/agents/[slug]/.env` to give one agent its
 own environment variables. The heartbeat loads it on every tick and
-passes the values into that agent's Claude Code session — other
+   passes the values into that agent's OpenCode session — other
 agents don't see them.
 
 ```bash

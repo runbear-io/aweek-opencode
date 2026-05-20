@@ -1,6 +1,6 @@
 # Troubleshooting
 
-## Skills don't show up in Claude Code
+## Skills don't show up in OpenCode
 
 aweek's `SessionStart` hook runs `npm install -g aweek` on first
 launch. If that step failed, the skills won't be able to invoke the
@@ -19,7 +19,7 @@ echo 'export PATH="$(npm prefix -g)/bin:$PATH"' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-Restart Claude Code so it re-reads `$PATH`.
+Restart OpenCode so it re-reads `$PATH`.
 
 ## Heartbeat isn't running
 
@@ -60,9 +60,9 @@ aweek manage
 ## OAuth / Keychain errors in heartbeat logs
 
 The reason aweek uses launchd (not cron) on macOS is that
-cron-spawned processes can't reach the user's Keychain, so Claude
-Code's OAuth subscription tokens are invisible to a cron-launched
-`claude`. If you see auth errors in the heartbeat log, confirm the
+cron-spawned processes can't reach the user's Keychain, so OpenCode's
+local authentication can be invisible to a cron-launched `opencode`.
+If you see auth errors in the heartbeat log, confirm the
 agent is running under launchd, not from a cron entry:
 
 ```bash

@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress'
 export default defineConfig({
   title: 'aweek',
   description:
-    'Claude Code plugin for managing AI agents on scheduled weekly plans.',
+    'OpenCode plugin for managing AI agents on scheduled weekly plans.',
   base: '/aweek/',
   cleanUrls: true,
   lastUpdated: true,
