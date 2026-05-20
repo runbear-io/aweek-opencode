@@ -64,7 +64,7 @@ const shortId = (): string => randomBytes(4).toString('hex');
  * `title` are the only required identity inputs.
  */
 export interface CreateChatConversationOptions {
-  /** Slug of the aweek agent / Claude Code subagent this thread targets. */
+  /** Slug of the aweek agent / OpenCode subagent this thread targets. */
   agentId: string;
   /** Optional short user-editable label rendered in the thread list. */
   title?: string;

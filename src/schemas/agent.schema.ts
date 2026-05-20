@@ -34,12 +34,12 @@ export { inboxMessageSchema, inboxQueueSchema, MESSAGE_STATUSES, MESSAGE_PRIORIT
 /**
  * Subagent slug pattern — lowercase alphanumeric with hyphens, no leading/trailing
  * hyphen, no consecutive hyphens. Matches the set of safe filesystem basenames
- * for `.claude/agents/SLUG.md`.
+ * for `.opencode/agent/SLUG.md`.
  */
 export const SUBAGENT_SLUG_PATTERN = '^[a-z0-9]+(-[a-z0-9]+)*$';
 
 // Identity is no longer part of the aweek JSON. The subagent .md file at
-// .claude/agents/SLUG.md is the single source of truth for name, role,
+// .opencode/agent/SLUG.md is the single source of truth for name, role,
 // system prompt, model, tools, skills, and MCP servers.
 //
 // weeklyTaskSchema and weeklyPlanSchema are now in weekly-plan.schema.js
@@ -90,7 +90,7 @@ export const budgetSchema: JSONSchemaType<Budget> = {
       enum: ['budget_exhausted', 'subagent_missing', 'manual', null],
       nullable: true,
       description:
-        'Why the agent was paused. Set alongside paused=true so resume flows can distinguish recoverable causes (budget top-up) from identity-loss causes (subagent_missing → restore .claude/agents/<slug>.md). Explicitly `null` on freshly hired shells where paused=false — fresh JSON wrappers (e.g. produced by hire-all) carry the field with a null value so downstream readers can distinguish "never paused" from "field missing because the schema predates the column".',
+        'Why the agent was paused. Set alongside paused=true so resume flows can distinguish recoverable causes (budget top-up) from identity-loss causes (subagent_missing → restore .opencode/agent/<slug>.md). Explicitly `null` on freshly hired shells where paused=false — fresh JSON wrappers (e.g. produced by hire-all) carry the field with a null value so downstream readers can distinguish "never paused" from "field missing because the schema predates the column".',
     },
     sessions: {
       type: 'array',
@@ -136,13 +136,13 @@ export const agentConfigSchema: JSONSchemaType<Agent> = {
       type: 'string',
       pattern: SUBAGENT_SLUG_PATTERN,
       description:
-        'Unique agent identifier. Equals the Claude Code subagent slug (filesystem basename of .claude/agents/SLUG.md).',
+        'Unique agent identifier. Equals the OpenCode subagent slug (filesystem basename of .opencode/agent/SLUG.md).',
     },
     subagentRef: {
       type: 'string',
       pattern: SUBAGENT_SLUG_PATTERN,
       description:
-        'Slug of the Claude Code subagent at .claude/agents/SLUG.md — the single source of truth for identity, system prompt, model, tools, skills, and MCP servers. Must equal `id`.',
+        'Slug of the OpenCode subagent at .opencode/agent/SLUG.md — the single source of truth for identity, system prompt, model, tools, skills, and MCP servers. Must equal `id`.',
     },
     goals: { $ref: 'aweek://schemas/goals-array' },
     monthlyPlans: {

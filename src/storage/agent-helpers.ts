@@ -59,7 +59,7 @@ import type { Agent } from '../schemas/agent.js';
 
 /**
  * Loose identity shape carried by some legacy / partially-shaped agent
- * configs. Real agent identity lives in the `.claude/agents/<slug>.md`
+ * configs. Real agent identity lives in the `.opencode/agent/<slug>.md`
  * Markdown file — this typed surface only exists so the formatter can
  * still pull `name` / `role` from the (occasional) embedded `identity`
  * blob without falling back to `any`.

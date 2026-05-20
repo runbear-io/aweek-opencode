@@ -2,7 +2,7 @@
  * Tests for `src/storage/slack-thread-store.ts`.
  *
  * Sub-AC 5 of the Slack-aweek integration seed. The store mirrors the
- * Claude Code CLI session id captured from the project-level Claude
+ * OpenCode CLI session id captured from the project-level Claude
  * stream-json `system` `init` line back to disk so subsequent turns in
  * the same Slack thread can pass `--resume <sessionId>`.
  *

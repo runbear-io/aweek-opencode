@@ -167,7 +167,7 @@ const shortId = (): string => randomBytes(4).toString('hex');
  * Resolve the canonical per-execution artifact directory for an agent task.
  *
  * Returns `<dataDir>/<slug>/artifacts/<taskId>_<executionId>/` — the
- * dedicated folder where deliverables produced during a single Claude Code
+ * dedicated folder where deliverables produced during a single OpenCode
  * CLI execution live on disk. The naming mirrors the execution-log layout
  * (`<dataDir>/<slug>/executions/<taskId>_<executionId>.jsonl`) so a
  * single `(taskId, executionId)` pair fans out to two co-located,
@@ -180,7 +180,7 @@ const shortId = (): string => randomBytes(4).toString('hex');
  * point so consumers can recover the original pair from the basename.
  *
  * @param dataDir       `.aweek/agents` root (a.k.a. `agentsDir` in this codebase)
- * @param slug          Agent slug — same as the `.claude/agents/<slug>.md` file
+ * @param slug          Agent slug — same as the `.opencode/agent/<slug>.md` file
  * @param taskId        Weekly-plan task ID that produced the artifacts
  * @param executionId   CLI execution ID from `cli-session.ts`
  */

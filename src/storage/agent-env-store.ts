@@ -2,7 +2,7 @@
  * Per-agent environment variables loaded from `.aweek/agents/<slug>/.env`.
  *
  * The heartbeat reads this file on each tick and passes the parsed map as
- * `opts.env` into the spawned Claude Code CLI session, so different agents
+ * `opts.env` into the spawned OpenCode CLI session, so different agents
  * can carry different secrets (API keys, provider toggles, etc.) without
  * polluting the user's shell or the agent JSON.
  *

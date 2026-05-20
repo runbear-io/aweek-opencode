@@ -86,7 +86,7 @@ describe('agent model — factory functions', () => {
     assert.equal(config.id, 'alice');
     assert.equal(config.subagentRef, 'alice');
     assert.equal(config.id, config.subagentRef);
-    // Identity (name/role/systemPrompt) lives only in .claude/agents/SLUG.md now;
+    // Identity (name/role/systemPrompt) lives only in .opencode/agent/SLUG.md now;
     // it MUST NOT appear on the aweek config.
     assert.equal((config as Record<string, unknown>).identity, undefined);
     assert.deepStrictEqual(config.goals, []);

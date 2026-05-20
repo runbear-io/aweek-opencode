@@ -3,7 +3,7 @@
  *
  * These tests lock in the post-refactor shape:
  *   - `createAgentConfig({ subagentRef })` is the only constructor signature.
- *   - `id` equals `subagentRef` (1-to-1 with .claude/agents/SLUG.md).
+ *   - `id` equals `subagentRef` (1-to-1 with .opencode/agent/SLUG.md).
  *   - No `identity` / `name` / `role` / `systemPrompt` fields ever land on disk
  *     — the aweek JSON is scheduling-only (goals, plans, budget, inbox).
  *   - `.load()` returns exactly what `.save()` wrote (idempotent round-trip).
@@ -63,7 +63,7 @@ describe('AgentStore', () => {
     await store.save(config);
     const loaded = (await store.load(config.id)) as LoadedAgent;
 
-    // Scheduling-only contract: identity lives in .claude/agents/SLUG.md,
+    // Scheduling-only contract: identity lives in .opencode/agent/SLUG.md,
     // never in the aweek JSON. Guard against regressions that might sneak
     // a name/role/systemPrompt/identity field back into the persisted shape.
     assert.equal(loaded.identity, undefined);
@@ -71,7 +71,7 @@ describe('AgentStore', () => {
     assert.equal(loaded.role, undefined);
     assert.equal(loaded.systemPrompt, undefined);
 
-    // id equals subagentRef (1-to-1 with .claude/agents/<slug>.md)
+    // id equals subagentRef (1-to-1 with .opencode/agent/<slug>.md)
     assert.equal(loaded.id, 'schedbot');
     assert.equal(loaded.subagentRef, 'schedbot');
     assert.equal(loaded.id, loaded.subagentRef);

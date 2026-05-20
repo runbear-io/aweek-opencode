@@ -261,7 +261,7 @@ export const chatConversationSchema = {
       type: 'string',
       pattern: '^[a-z0-9]+(-[a-z0-9]+)*$',
       description:
-        'Slug of the aweek agent / Claude Code subagent this thread ' +
+        'Slug of the aweek agent / OpenCode subagent this thread ' +
         'targets. Equals the directory under `.aweek/agents/` that ' +
         'holds the conversation file.',
     },

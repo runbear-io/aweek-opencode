@@ -4,7 +4,7 @@
  * The Ouroboros-style interview loop (in `skills/plan/SKILL.md`) asks a
  * question, calls the LLM to score the accumulated transcript, updates a
  * sustained-clarity streak, and either offers closure or drills into the
- * weakest dimension. The interview can span a single Claude Code
+ * weakest dimension. The interview can span a single OpenCode
  * session, so the state — transcript + latest breakdown + streak — is
  * persisted here rather than carried in conversation memory.
  *

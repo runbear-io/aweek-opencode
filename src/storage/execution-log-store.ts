@@ -1,7 +1,7 @@
 /**
  * Per-execution CLI execution-log storage.
  *
- * Each Claude Code CLI session the heartbeat spawns for a task writes a
+ * Each OpenCode CLI session the heartbeat spawns for a task writes a
  * full NDJSON execution log to
  *
  *   <agentsDir>/<agentId>/executions/<taskId>-<executionId>.jsonl

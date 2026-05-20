@@ -5,7 +5,7 @@
  *   - No `identity` field in aweek JSON.
  *   - `subagentRef` is a required slug matching lowercase alphanumeric with hyphens.
  *   - `identitySchema` no longer exists (single source of truth moved to
- *     `.claude/agents/SLUG.md`).
+ *     `.opencode/agent/SLUG.md`).
  */
 
 import { describe, it } from 'node:test';

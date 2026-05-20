@@ -7,8 +7,8 @@
  * the on-disk JSON document stored at `.aweek/agents/<slug>.json`.
  *
  * Identity fields (name, role, system prompt, model, tools, skills, MCP
- * servers) intentionally do NOT appear here — the Claude Code subagent
- * file at `.claude/agents/<slug>.md` is the only source of truth for
+ * servers) intentionally do NOT appear here — the OpenCode subagent
+ * file at `.opencode/agent/<slug>.md` is the only source of truth for
  * identity. This split (identity in `.md`, scheduling state in `.json`)
  * is the 1-to-1 wrapper contract documented in CLAUDE.md.
  *
@@ -97,7 +97,7 @@ export interface Budget {
  * Canonical agent configuration document.
  *
  * Stored on disk at `.aweek/agents/<slug>.json`. The aweek `id` always
- * equals the Claude Code subagent slug (`subagentRef`); the two fields
+ * equals the OpenCode subagent slug (`subagentRef`); the two fields
  * are intentionally redundant for backward compatibility with code that
  * predates the 1-to-1 subagent wrapper contract.
  *
@@ -111,7 +111,7 @@ export interface Budget {
 export interface Agent {
   /** Subagent slug; equals `subagentRef`. */
   id: string;
-  /** Subagent slug — single source of truth for identity at `.claude/agents/<slug>.md`. */
+  /** Subagent slug — single source of truth for identity at `.opencode/agent/<slug>.md`. */
   subagentRef: string;
   goals?: GoalPlaceholder[];
   monthlyPlans?: MonthlyPlanPlaceholder[];

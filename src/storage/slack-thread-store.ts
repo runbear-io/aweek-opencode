@@ -4,7 +4,7 @@
  * Sub-AC 5 of the Slack-aweek integration seed: when the embedded Slack
  * listener inside `aweek serve` receives the FIRST message in a Slack
  * thread, it spawns a project-level Claude with NO `--resume` flag.
- * The Claude Code CLI then mints a fresh `session_id` on its leading
+ * The OpenCode CLI then mints a fresh `session_id` on its leading
  * `system` `init` line; that id is captured by the
  * {@link ProjectClaudeBackend}'s `onSessionInit` hook and MUST be
  * mirrored to disk before the next turn arrives so a subsequent
@@ -101,7 +101,7 @@ export interface SlackThreadRecord {
    * cases; the round-trip via `threadKey` field is canonical).
    */
   threadKey: string;
-  /** Claude Code CLI session id assigned on the first turn. */
+  /** OpenCode CLI session id assigned on the first turn. */
   claudeSessionId: string;
   /** Epoch-ms timestamp of the most recent turn against this thread. */
   lastUsedAt: number;

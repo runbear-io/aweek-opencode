@@ -116,7 +116,7 @@ export interface MonthlyPlan {
   [key: string]: unknown;
 }
 
-/** Weekly task — the unit the heartbeat picks up and feeds to Claude Code. */
+/** Weekly task — the unit the heartbeat picks up and feeds to OpenCode. */
 export interface Task {
   id: string;
   title: string;
@@ -229,8 +229,8 @@ export interface CreateInboxMessageOptions {
 /**
  * Create a new agent config with sensible defaults.
  *
- * The aweek agent id is the Claude Code subagent slug — i.e. the basename of
- * `.claude/agents/SLUG.md`. No UUID/random suffix is appended: aweek and the
+ * The aweek agent id is the OpenCode subagent slug — i.e. the basename of
+ * `.opencode/agent/SLUG.md`. No UUID/random suffix is appended: aweek and the
  * subagent share a 1-to-1 filesystem mapping, so the slug is the id.
  */
 export function createAgentConfig(
@@ -313,7 +313,7 @@ export function createMonthlyPlan(
  *
  * Weekly tasks carry TWO text fields: a short `title` shown in calendar
  * cells / activity rows / dashboards, and a long-form `prompt` that the
- * heartbeat passes to Claude Code as the per-task instruction. They are
+ * heartbeat passes to OpenCode as the per-task instruction. They are
  * intentionally decoupled so the UI surface stays compact while the model
  * gets all the context it needs.
  */
