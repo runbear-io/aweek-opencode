@@ -1,7 +1,7 @@
 /**
  * Post-execution task verifier.
  *
- * Asks an Anthropic model to judge whether a completed task actually
+ * Asks OpenCode to judge whether a completed task actually
  * achieved the outcome the user described. The heartbeat marks a task
  * `completed` whenever the underlying CLI session does not throw — but
  * "no thrown error" does not mean "the agent did the thing". A task
@@ -9,22 +9,35 @@
  * exit code 0 yet never actually invoke a publish tool; the user wants
  * to be warned about that.
  *
- * The verifier is intentionally lightweight: one short SDK call per
+ * The verifier is intentionally lightweight: one short OpenCode call per
  * completed task, returning structured JSON. It is **best-effort** —
- * any exception, unparseable response, or missing SDK collapses to a
+ * any exception, unparseable response, or missing OpenCode CLI collapses to a
  * `skipped` result and the heartbeat tick continues normally.
  *
  * @module services/task-verifier
  */
 
-import type {
-  Options as AgentSdkOptions,
-  SDKMessage,
-  SDKUserMessage,
-} from '@anthropic-ai/claude-agent-sdk';
+import { runOpenCodeJson } from '../execution/opencode-runner.js';
+
+export interface AgentSdkOptions {
+  cwd?: string;
+  allowedTools?: string[];
+}
+
+export interface SDKUserMessage {
+  message?: { content?: unknown };
+}
+
+export interface SDKMessage {
+  type: string;
+  message?: { content?: unknown };
+  text?: string;
+  content?: unknown;
+  result?: unknown;
+}
 
 /**
- * Test-injectable Agent SDK runner — same shape as `AgentSdkRunner` in
+ * Test-injectable OpenCode runner — same shape as `AgentSdkRunner` in
  * `src/serve/data/chat.ts` but copied here to keep `src/services/`
  * independent of the dashboard's HTTP layer.
  */
@@ -56,7 +69,7 @@ export interface VerifyTaskOutcomeInput {
   stderr?: string;
   /** Optional working directory passed through to the SDK runner. */
   cwd?: string;
-  /** Test seam — defaults to the lazy-loaded real SDK runner. */
+  /** Test seam — defaults to the real OpenCode runner. */
   runQuery?: TaskVerifierRunner;
   /** Abort signal — fires when the heartbeat tick is cancelled. */
   signal?: AbortSignal;
@@ -100,9 +113,49 @@ let cachedDefaultRunner: TaskVerifierRunner | null = null;
 
 async function getDefaultRunner(): Promise<TaskVerifierRunner> {
   if (cachedDefaultRunner) return cachedDefaultRunner;
-  const sdk = await import('@anthropic-ai/claude-agent-sdk');
-  cachedDefaultRunner = (params) => sdk.query(params);
+  cachedDefaultRunner = runVerifierWithOpenCode;
   return cachedDefaultRunner;
+}
+
+async function* runVerifierWithOpenCode(params: {
+  prompt: string | AsyncIterable<SDKUserMessage>;
+  options?: AgentSdkOptions;
+}): AsyncIterable<SDKMessage> {
+  const prompt = await stringifyPrompt(params.prompt);
+  for await (const event of runOpenCodeJson(prompt, {
+    cwd: params.options?.cwd,
+    dangerouslySkipPermissions: true,
+  })) {
+    if (typeof event.type === 'string') {
+      yield event as SDKMessage;
+      continue;
+    }
+    const text = event.text ?? event.content ?? event.message ?? event.result;
+    if (typeof text === 'string') {
+      yield {
+        type: 'assistant',
+        message: { content: [{ type: 'text', text }] },
+      };
+    }
+  }
+}
+
+async function stringifyPrompt(prompt: string | AsyncIterable<SDKUserMessage>): Promise<string> {
+  if (typeof prompt === 'string') return prompt;
+  const parts: string[] = [];
+  for await (const message of prompt) {
+    const content = message.message?.content;
+    if (typeof content === 'string') parts.push(content);
+    if (Array.isArray(content)) {
+      for (const block of content) {
+        if (block && typeof block === 'object' && 'text' in block) {
+          const text = (block as { text?: unknown }).text;
+          if (typeof text === 'string') parts.push(text);
+        }
+      }
+    }
+  }
+  return parts.join('\n\n');
 }
 
 /**
@@ -170,7 +223,7 @@ export async function verifyTaskOutcome(
   } catch (err) {
     return {
       kind: 'skipped',
-      reason: `sdk-load-failed: ${errMsg(err)}`,
+      reason: `opencode-load-failed: ${errMsg(err)}`,
     };
   }
 
