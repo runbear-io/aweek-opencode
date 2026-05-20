@@ -57,7 +57,7 @@ import type { ChatConversation } from '../../schemas/chat-conversation.js';
 export interface ThreadHandlerOptions {
   /** Absolute path to the aweek project root (the directory containing `.aweek/`). */
   projectDir?: string;
-  /** Slug of the aweek agent / Claude Code subagent. */
+  /** Slug of the aweek agent / OpenCode subagent. */
   agentId?: string;
 }
 

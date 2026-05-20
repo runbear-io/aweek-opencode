@@ -372,7 +372,7 @@ describe('streamAgentTurn — systemPromptAppend wiring (Sub-AC 3 of AC 6)', () 
     return { runner, captured };
   }
 
-  it('passes systemPromptAppend through as preset+append on options.systemPrompt', async () => {
+  it('passes systemPromptAppend through on options.systemPrompt', async () => {
     const { runner, captured } = makeOptionsCapturingRunner();
     await drain(
       streamAgentTurn({
@@ -384,8 +384,6 @@ describe('streamAgentTurn — systemPromptAppend wiring (Sub-AC 3 of AC 6)', () 
     );
     assert.ok(captured.options, 'expected options to be captured');
     assert.deepEqual(captured.options?.systemPrompt, {
-      type: 'preset',
-      preset: 'claude_code',
       append: '# Preamble\n\nAgent context goes here.',
     });
   });
@@ -418,7 +416,7 @@ describe('streamAgentTurn — systemPromptAppend wiring (Sub-AC 3 of AC 6)', () 
   });
 
   // The chat panel runs against the user's own `.aweek/` directory. The
-  // sibling heartbeat already invokes the Claude Code CLI with
+  // sibling heartbeat already invokes the OpenCode CLI with
   // `--dangerously-skip-permissions`, so gating chat tools separately
   // would block `aweek exec`, file reads, and edits with no human in
   // the loop on the SSE stream to approve them. Pin the bypass posture

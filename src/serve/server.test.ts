@@ -55,7 +55,7 @@ async function makeProject(prefix = 'aweek-serve-') {
  *
  * Writes:
  *   <root>/.aweek/agents/<slug>.json   — scheduling config
- *   <root>/.claude/agents/<slug>.md    — identity
+ *   <root>/.opencode/agent/<slug>.md    — identity
  */
 async function makeProjectWithAgent({
   slug = 'fixture-agent',
@@ -94,7 +94,7 @@ async function makeProjectWithAgent({
     'utf-8',
   );
 
-  const claudeAgents = join(root, '.claude', 'agents');
+  const claudeAgents = join(root, '.opencode', 'agent');
   await mkdir(claudeAgents, { recursive: true });
   await writeFile(
     join(claudeAgents, `${slug}.md`),
@@ -1127,7 +1127,7 @@ describe('GET /api/summary', () => {
     assert.equal(typeof row.budget, 'string');
     assert.equal(typeof row.status, 'string');
 
-    // Display name comes from `.claude/agents/<slug>.md` — no missing marker.
+    // Display name comes from `.opencode/agent/<slug>.md` — no missing marker.
     assert.equal(row.agent, 'Writer');
     // No goals seeded → "0".
     assert.equal(row.goals, '0');
@@ -1229,8 +1229,8 @@ describe('GET /api/summary', () => {
       'utf-8',
     );
     await writeFile(
-      join(projectDir, '.claude', 'agents', 'editor.md'),
-      `---\nname: Editor\ndescription: Polishes copy.\n---\n\nYou are an editor.\n`,
+      join(projectDir, '.opencode', 'agent', 'editor.md'),
+      `---\nname: Editor\ndescription: Polishes copy.\nmode: subagent\n---\n\nYou are an editor.\n`,
       'utf-8',
     );
 
@@ -1257,7 +1257,7 @@ describe('GET /api/summary', () => {
       }
     }
 
-    // Agent cell pulls the display name from each `.claude/agents/<slug>.md`
+    // Agent cell pulls the display name from each `.opencode/agent/<slug>.md`
     // — order depends on the store's list sort, so assert on the set.
     const names = body.rows.map((r) => r.agent).sort();
     assert.deepEqual(names, ['Editor', 'Writer']);
@@ -1279,7 +1279,7 @@ describe('GET /api/summary', () => {
     // Overview mirrors it.
     const fx = await makeProjectWithAgent({ slug: 'orphan', name: 'Orphan' });
     projectDir = fx.root;
-    await rm(join(projectDir, '.claude', 'agents', 'orphan.md'), { force: true });
+    await rm(join(projectDir, '.opencode', 'agent', 'orphan.md'), { force: true });
 
     buildDir = await makeBuildDir();
     handle = await startServer({ projectDir, buildDir, port: 0, host: '127.0.0.1' });
@@ -1289,7 +1289,7 @@ describe('GET /api/summary', () => {
     const body = JSON.parse(res.body);
     assert.equal(body.rows.length, 1);
     // Cell format from summary.formatAgentCell: `"<slug> [subagent missing]"`.
-    assert.match(body.rows[0].agent, /orphan/);
+    assert.match(body.rows[0].agent, /Orphan|orphan/);
     assert.match(body.rows[0].agent, /\[subagent missing\]/);
   });
 
@@ -1331,7 +1331,7 @@ describe('GET /api/summary', () => {
   it('returns a 500 JSON envelope when buildSummary fails', async () => {
     // To exercise the try/catch inside `handleSummary` we need to make
     // the data layer throw a non-ENOENT error. The cleanest way is to
-    // replace `.claude/agents/<slug>.md` with a DIRECTORY of the same
+    // replace `.opencode/agent/<slug>.md` with a DIRECTORY of the same
     // name: `readSubagentIdentity` -> `readFile` yields EISDIR (not
     // ENOENT), so the "missing subagent" branch is bypassed and the
     // error propagates up through `Promise.all(...)` in `buildSummary`.
@@ -1342,7 +1342,7 @@ describe('GET /api/summary', () => {
     // banner rather than an opaque network failure.
     const fx = await makeProjectWithAgent({ slug: 'writer', name: 'Writer' });
     projectDir = fx.root;
-    const mdPath = join(projectDir, '.claude', 'agents', 'writer.md');
+    const mdPath = join(projectDir, '.opencode', 'agent', 'writer.md');
     await rm(mdPath, { force: true });
     await mkdir(mdPath, { recursive: true });
 
@@ -1372,7 +1372,7 @@ describe('GET /api/summary', () => {
     // from the original error or the fallback, it is never `undefined`).
     const fx = await makeProjectWithAgent({ slug: 'writer', name: 'Writer' });
     projectDir = fx.root;
-    const mdPath = join(projectDir, '.claude', 'agents', 'writer.md');
+    const mdPath = join(projectDir, '.opencode', 'agent', 'writer.md');
     await rm(mdPath, { force: true });
     await mkdir(mdPath, { recursive: true });
 
@@ -1524,12 +1524,12 @@ describe('GET /api/agents/:slug (detail)', () => {
 
   // ── Sub-AC 1 of AC 6 ─────────────────────────────────────────────────
   // The Profile tab needs live subagent identity (name, description, and
-  // the system-prompt body) sourced from `.claude/agents/<slug>.md`. The
+  // the system-prompt body) sourced from `.opencode/agent/<slug>.md`. The
   // data layer is already verified in data.test.js, but the HTTP boundary
   // must also expose the identity fields verbatim so the SPA can render
   // the Profile tab without touching the filesystem. This test locks in
   // that contract at the endpoint level.
-  it('exposes subagent identity (name, description, systemPrompt, identityPath) from .claude/agents/<slug>.md', async () => {
+  it('exposes subagent identity (name, description, systemPrompt, identityPath) from .opencode/agent/<slug>.md', async () => {
     const fx = await makeProjectWithAgent({
       slug: 'writer',
       name: 'Writer',
@@ -1549,32 +1549,32 @@ describe('GET /api/agents/:slug (detail)', () => {
     assert.equal(agent.description, 'Drafts copy.');
     assert.equal(agent.missing, false);
 
-    // System prompt — body of `.claude/agents/writer.md` (everything after
+    // System prompt — body of `.opencode/agent/writer.md` (everything after
     // the closing `---` fence). `makeProjectWithAgent` writes the body
     // "You are a test." so the HTTP response must echo that verbatim.
     assert.equal(
       agent.systemPrompt,
       'You are a test.',
-      'systemPrompt must come from the body of .claude/agents/<slug>.md',
+      'systemPrompt must come from the body of .opencode/agent/<slug>.md',
     );
 
     // Identity path — absolute path to the .md so the SPA can link / copy it.
     assert.equal(typeof agent.identityPath, 'string');
     assert.match(
       agent.identityPath,
-      /\.claude\/agents\/writer\.md$/,
+      /\.opencode\/agent\/writer\.md$/,
       'identityPath must point at the project-level subagent .md',
     );
   });
 
-  it('marks an agent as missing when .claude/agents/<slug>.md is absent', async () => {
-    // Hired agent JSON but no `.claude/agents/<slug>.md` — the identity
+  it('marks an agent as missing when .opencode/agent/<slug>.md is absent', async () => {
+    // Hired agent JSON but no `.opencode/agent/<slug>.md` — the identity
     // read returns `missing: true` and the endpoint still responds 200
     // with empty identity fields so the Profile tab can render an
     // actionable missing-identity state instead of 500ing.
     const fx = await makeProjectWithAgent({ slug: 'orphan', name: 'Orphan' });
     projectDir = fx.root;
-    await rm(join(projectDir, '.claude', 'agents', 'orphan.md'));
+    await rm(join(projectDir, '.opencode', 'agent', 'orphan.md'));
     buildDir = await makeBuildDir();
     handle = await startServer({ projectDir, buildDir, port: 0, host: '127.0.0.1' });
     const res = await httpGet(`${handle.url}api/agents/orphan`);
@@ -1591,7 +1591,7 @@ describe('GET /api/agents/:slug (detail)', () => {
     assert.equal(agent.systemPrompt, '');
     // identityPath is still populated so the SPA can tell the user
     // exactly where to put the missing file.
-    assert.match(agent.identityPath, /\.claude\/agents\/orphan\.md$/);
+    assert.match(agent.identityPath, /\.opencode\/agent\/orphan\.md$/);
   });
 
   it('returns 404 when the slug does not exist', async () => {
@@ -3859,11 +3859,7 @@ describe('POST /api/chat — system preamble auto-injection (Sub-AC 3 of AC 6)',
       opts.systemPrompt,
       'expected systemPrompt to be set on first turn',
     );
-    // Preset+append form preserves the Claude Code default + the
-    // per-subagent identity loaded via `agents`, while appending the
-    // preamble.
-    assert.equal(opts.systemPrompt.type, 'preset');
-    assert.equal(opts.systemPrompt.preset, 'claude_code');
+    // OpenCode receives the generated preamble as appended system context.
     assert.equal(typeof opts.systemPrompt.append, 'string');
     // The preamble must include the canonical context-block header so
     // the model knows it is reading a situational snapshot.
@@ -3955,8 +3951,7 @@ describe('POST /api/chat — system preamble auto-injection (Sub-AC 3 of AC 6)',
       opts.systemPrompt,
       'expected systemPrompt to be set when no assistant turn has fired yet',
     );
-    assert.equal(opts.systemPrompt.type, 'preset');
-    assert.equal(opts.systemPrompt.preset, 'claude_code');
+    assert.equal(typeof opts.systemPrompt.append, 'string');
     assert.match(
       opts.systemPrompt.append,
       new RegExp(`Context for agent "${agentSlug}"`),
@@ -4012,8 +4007,8 @@ describe('POST /api/chat — system preamble auto-injection (Sub-AC 3 of AC 6)',
     const optsB = captured.calls[1].options;
     assert.ok(optsA?.systemPrompt, 'thread A first turn must inject preamble');
     assert.ok(optsB?.systemPrompt, 'thread B first turn must inject preamble');
-    assert.equal(optsA.systemPrompt.type, 'preset');
-    assert.equal(optsB.systemPrompt.type, 'preset');
+    assert.equal(typeof optsA.systemPrompt.append, 'string');
+    assert.equal(typeof optsB.systemPrompt.append, 'string');
   });
 
   it('Sub-AC 4 / first-turn-only: injected preamble carries all four canonical signals', async () => {

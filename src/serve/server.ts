@@ -1064,7 +1064,7 @@ function sendJson(res: ServerResponse, statusCode: number, body: unknown): void 
  *   500 { error: string }
  *
  * Per-row fields map 1:1 to the terminal summary table:
- *   - agent  → display name from `.claude/agents/<slug>.md` (or slug + missing marker)
+ *   - agent  → display name from `.opencode/agent/<slug>.md` (or slug + missing marker)
  *   - goals  → "N" / "active/total"
  *   - tasks  → "completed/total" for the current week
  *   - budget → "used / limit (pct%)" or "no limit"
@@ -1074,7 +1074,7 @@ async function handleSummary(res: ServerResponse, ctx: RequestContext): Promise<
   try {
     // `buildSummary` expects the per-agent data directory (.aweek/agents)
     // and needs the project root separately so it can resolve the
-    // subagent identity markdown under `.claude/agents/`.
+    // subagent identity markdown under `.opencode/agent/`.
     const dataDir = join(ctx.projectDir, '.aweek', 'agents');
     const { rows, week, weekMonday, agentCount } = await buildSummary({
       dataDir,
@@ -1120,7 +1120,7 @@ async function handleAppConfig(res: ServerResponse, ctx: RequestContext): Promis
  * GET /api/agents — return the overview list row for every agent on disk.
  *
  * Delegates to `gatherAgentsList`, which fans out to `AgentStore.loadAll`
- * (via `listAllAgents`), `UsageStore.weeklyTotal`, and the `.claude/agents/<slug>.md`
+ * (via `listAllAgents`), `UsageStore.weeklyTotal`, and the `.opencode/agent/<slug>.md`
  * identity primitive. The data layer enforces the read-only contract;
  * this handler only translates its return value to HTTP JSON.
  *

@@ -102,15 +102,15 @@ const ALLOWED_IMPORT_PREFIXES = [
  * reason to reach beyond the default allowlist.
  *
  * `chat.ts` is the SSE bridge between the SPA's floating chat panel and
- * the Anthropic Agent SDK (AC 1 sub-AC 2 of the chat-panel feature). It
- * must import `@anthropic-ai/claude-agent-sdk` to drive the agent's
- * brain — that import is by design, not a regression on AC 9. The chat
+ * the OpenCode runner (AC 1 sub-AC 2 of the chat-panel feature). It
+ * must import the runner to drive the agent's brain — that import is by
+ * design, not a regression on AC 9. The chat
  * module remains read-only with respect to the dashboard's data
  * (no new persistence) and the broader allowlist stays tight for every
  * other module under `src/serve/data/`.
  */
 const PER_FILE_EXTRA_IMPORTS: Record<string, readonly string[]> = {
-  'chat.ts': ['@anthropic-ai/claude-agent-sdk'],
+  'chat.ts': ['../../execution/opencode-runner.js'],
   // `lock-status.ts` is the read-only SPA gatherer for the chat panel's
   // heartbeat-activity banner (AC 11). It calls `queryLock` from the
   // lock manager — a pure read of `.aweek/.locks/` state with no
@@ -267,7 +267,7 @@ async function makeFixtureProject() {
   );
 
   // Subagent identity file.
-  const claudeAgents = join(root, '.claude', 'agents');
+  const claudeAgents = join(root, '.opencode', 'agent');
   await mkdir(claudeAgents, { recursive: true });
   await writeFile(
     join(claudeAgents, `${agentId}.md`),
@@ -325,7 +325,7 @@ test('gatherAgentProfile returns identity + scheduling + budget', async () => {
     assert.equal(profile.paused, false);
     assert.equal(profile.tokenLimit, 10_000);
     assert.equal(profile.overBudget, false);
-    // systemPrompt is sourced from .claude/agents/<slug>.md body (Sub-AC 5).
+    // systemPrompt is sourced from .opencode/agent/<slug>.md body (Sub-AC 5).
     assert.equal(profile.systemPrompt, 'You are a test.');
     // Unknown slug → null so the HTTP layer can map to 404.
     const missing = await dataIndex.gatherAgentProfile({
@@ -1396,9 +1396,9 @@ test('gatherBudgetList sorts over-budget agents first', async () => {
       JSON.stringify(config, null, 2) + '\n',
       'utf-8',
     );
-    await mkdir(join(root, '.claude', 'agents'), { recursive: true });
+    await mkdir(join(root, '.opencode', 'agent'), { recursive: true });
     await writeFile(
-      join(root, '.claude', 'agents', `${secondId}.md`),
+      join(root, '.opencode', 'agent', `${secondId}.md`),
       '---\nname: Second Agent\ndescription: Also a fixture.\n---\n\nYou are a test.\n',
       'utf-8',
     );

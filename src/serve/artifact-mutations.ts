@@ -44,7 +44,7 @@ import {
 export interface RemoveAgentArtifactOpts {
   /** Project root containing `.aweek/`. */
   projectDir: string;
-  /** Agent slug — same as the `.claude/agents/<slug>.md` filename. */
+  /** Agent slug — same as the `.opencode/agent/<slug>.md` filename. */
   slug: string;
   /** Artifact identifier from the manifest (`artifact-<hex>`). */
   artifactId: string;

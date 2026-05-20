@@ -4,7 +4,7 @@
  * This barrel is the single entry point that the Vite-built SPA server
  * uses to produce JSON endpoint payloads. Every gatherer below sources
  * exclusively from existing `src/storage/*` stores (plus the
- * `readSubagentIdentity` primitive for `.claude/agents/<slug>.md` and
+ * `readSubagentIdentity` primitive for `.opencode/agent/<slug>.md` and
  * the pure time helpers in `src/time/zone.js`) — the data layer
  * introduces NO new persistence.
  *

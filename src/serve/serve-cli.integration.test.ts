@@ -342,7 +342,7 @@ async function makeProjectWithAgent({
     'utf-8',
   );
 
-  const claudeAgents = join(root, '.claude', 'agents');
+  const claudeAgents = join(root, '.opencode', 'agent');
   await mkdir(claudeAgents, { recursive: true });
   await writeFile(
     join(claudeAgents, `${slug}.md`),
