@@ -321,7 +321,7 @@ export interface ScoringPrompt {
 /**
  * Build the scoring-prompt payload the planner skill feeds to an LLM
  * between question rounds. Returns the text to send; the caller decides
- * how to invoke the model (Claude Code subagent, Task tool, direct
+ * how to invoke the model (OpenCode subagent, Task tool, direct
  * completion, etc.) and parses the JSON response via
  * {@link parseScoreResponse}.
  */

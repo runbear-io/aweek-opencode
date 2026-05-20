@@ -3,7 +3,7 @@
  *
  * Per-execution NDJSON logs accumulate under
  * `<projectDir>/.aweek/agents/<slug>/executions/*.jsonl` every time the
- * heartbeat spawns a Claude Code CLI session. Disk usage is bounded
+ * heartbeat spawns a OpenCode CLI session. Disk usage is bounded
  * loosely (Read tool output + tool_use inputs dominate — a session can
  * be 100 KB to several MB), so users will eventually want a prune
  * command. This module implements that: scan all agents' executions

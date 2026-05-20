@@ -2,7 +2,7 @@
  * Tests for the summary skill — compact dashboard renderer.
  *
  * The summary skill treats the subagent .md file at
- * `.claude/agents/SLUG.md` as the single source of truth for every agent's
+ * `.opencode/agent/SLUG.md` as the single source of truth for every agent's
  * display name and description. These tests set up a temporary project
  * directory that holds both the aweek data dir and the subagent .md files so
  * the live-read and missing-marker behaviours can be exercised without
@@ -53,13 +53,13 @@ let projectDir: string;
 let dataDir: string;
 
 async function setup() {
-  // projectDir doubles as both the aweek data root and the .claude/agents
+  // projectDir doubles as both the aweek data root and the .opencode/agent
   // host so readSubagentIdentity resolves against the same filesystem tree
   // the AgentStore is writing into.
   tmpDir = await mkdtemp(join(tmpdir(), 'summary-test-'));
   projectDir = tmpDir;
   dataDir = join(projectDir, '.aweek', 'agents');
-  await mkdir(join(projectDir, '.claude', 'agents'), { recursive: true });
+  await mkdir(join(projectDir, '.opencode', 'agent'), { recursive: true });
 }
 
 async function teardown() {
@@ -67,7 +67,7 @@ async function teardown() {
 }
 
 /**
- * Write a subagent .md file at `.claude/agents/<slug>.md` with the given
+ * Write a subagent .md file at `.opencode/agent/<slug>.md` with the given
  * display name and description — this is the single source of truth for
  * identity after the refactor.
  */
@@ -360,7 +360,7 @@ describe('buildSummary end-to-end', () => {
     const usageStore = new UsageStore(dataDir);
 
     // Alice — active, has plan + goals + usage. Her display name lives in
-    // .claude/agents/alice.md and is pulled live by buildSummary.
+    // .opencode/agent/alice.md and is pulled live by buildSummary.
     const alice = await makeAgent('Alice');
     alice.goals = [createGoal('Ship MVP', '3mo'), createGoal('Hire eng', '1yr')];
     alice.goals[1].status = 'completed';

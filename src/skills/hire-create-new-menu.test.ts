@@ -407,7 +407,7 @@ describe('hire-create-new-menu — formatCreateNewResult', () => {
         success: true,
         adopted: false,
         slug: 'writer',
-        path: '/project/.claude/agents/writer.md',
+        path: '/project/.opencode/agent/writer.md',
         content: '...',
       },
       hire: {
@@ -417,7 +417,7 @@ describe('hire-create-new-menu — formatCreateNewResult', () => {
         failed: [],
       },
     });
-    assert.match(out, /Wrote subagent file: \/project\/\.claude\/agents\/writer\.md/);
+    assert.match(out, /Wrote subagent file: \/project\/\.opencode\/agent\/writer\.md/);
     assert.match(out, /Created 1 aweek JSON wrapper/);
     assert.match(out, /\+ writer/);
   });
@@ -430,7 +430,7 @@ describe('hire-create-new-menu — formatCreateNewResult', () => {
         success: true,
         adopted: true,
         slug: 'writer',
-        path: '/project/.claude/agents/writer.md',
+        path: '/project/.opencode/agent/writer.md',
         content: '...',
       },
       hire: {
@@ -440,7 +440,7 @@ describe('hire-create-new-menu — formatCreateNewResult', () => {
         failed: [],
       },
     });
-    assert.match(out, /Adopted existing subagent file: \/project\/\.claude\/agents\/writer\.md/);
+    assert.match(out, /Adopted existing subagent file: \/project\/\.opencode\/agent\/writer\.md/);
   });
 
   it('surfaces skipped-because-already-hired via the nested hire-all summary', () => {
@@ -451,7 +451,7 @@ describe('hire-create-new-menu — formatCreateNewResult', () => {
         success: true,
         adopted: true,
         slug: 'writer',
-        path: '/project/.claude/agents/writer.md',
+        path: '/project/.opencode/agent/writer.md',
         content: '...',
       },
       hire: {

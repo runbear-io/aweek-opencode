@@ -9,7 +9,7 @@
  *  4. User chooses: simple resume, top-up (reset usage + optional new limit), or cancel
  *  5. Execute the chosen action and confirm result
  *
- * Used by the /aweek:resume-agent Claude Code skill.
+ * Used by the /aweek:resume-agent OpenCode skill.
  */
 import { AgentStore } from '../storage/agent-store.js';
 import { UsageStore } from '../storage/usage-store.js';

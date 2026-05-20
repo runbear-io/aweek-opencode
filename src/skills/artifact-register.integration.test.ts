@@ -2,7 +2,7 @@
  * Integration test — `aweek exec artifact register` invoked mid-session.
  *
  * Sub-AC 4 of AC 2: simulate the subagent's exact runtime path. While the
- * Claude Code CLI is in the middle of executing an aweek task, the subagent
+ * OpenCode CLI is in the middle of executing an aweek task, the subagent
  * shells out to `aweek exec artifact register --input-json -` to register
  * a deliverable it just produced. The dispatcher must accept that JSON,
  * route it through `src/skills/artifact.ts → register`, and persist the

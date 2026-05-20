@@ -4,7 +4,7 @@
  * The `/aweek:init` four-option menu's **Create new** branch launches the
  * `/aweek:hire` skill's create-new path — a three-field identity capture
  * (name, description, systemPrompt) that writes a brand-new
- * `.claude/agents/<slug>.md` and wraps it into a minimal aweek scheduling
+ * `.opencode/agent/<slug>.md` and wraps it into a minimal aweek scheduling
  * JSON shell.
  *
  * @module skills/hire-create-new-menu
@@ -41,7 +41,7 @@ export const CREATE_NEW_ROUTE_NAME = 'create-new';
  * launch the `/aweek:hire` create-new wizard.
  */
 export const DEFAULT_CREATE_NEW_PROMPT_TEXT =
-  'Launching /aweek:hire to create a brand-new Claude Code subagent + aweek wrapper. Collect the three-field identity (name, description, system prompt) in the wizard.';
+  'Launching /aweek:hire to create a brand-new OpenCode subagent + aweek wrapper. Collect the three-field identity (name, description, system prompt) in the wizard.';
 
 /** Result of {@link buildCreateNewLaunchInstruction}. */
 export interface CreateNewLaunchInstruction {
@@ -71,7 +71,7 @@ export function buildCreateNewLaunchInstruction({
     projectDir: resolvedProject,
     promptText,
     reason:
-      'User selected "Create new" on the /aweek:init hire menu — delegate to /aweek:hire create-new so the wizard can collect the three-field identity and write both the .claude/agents/<slug>.md and the aweek JSON wrapper.',
+      'User selected "Create new" on the /aweek:init hire menu — delegate to /aweek:hire create-new so the wizard can collect the three-field identity and write both the .opencode/agent/<slug>.md and the aweek JSON wrapper.',
   };
 }
 
@@ -179,7 +179,7 @@ export function formatCreateNewResult(result: RunCreateNewHireResult | null | un
 
   const subagent = result.subagent;
   if (!subagent || !subagent.success) {
-    lines.push('Subagent file error — .claude/agents/<slug>.md was not created.');
+    lines.push('Subagent file error — .opencode/agent/<slug>.md was not created.');
     const errs =
       subagent && Array.isArray((subagent as { errors?: string[] }).errors)
         ? (subagent as { errors: string[] }).errors

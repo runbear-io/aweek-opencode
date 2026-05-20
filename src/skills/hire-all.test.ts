@@ -14,7 +14,7 @@
  *     untouched (idempotency) and land under `skipped`.
  *   - Skip: duplicate slugs in the same input list are deduplicated — one
  *     create, one skip.
- *   - Fail: slugs missing the `.claude/agents/<slug>.md` file are
+ *   - Fail: slugs missing the `.opencode/agent/<slug>.md` file are
  *     recorded under `failed` (never wrapped — the heartbeat would
  *     auto-pause them immediately as `subagent_missing`).
  *   - Fail: invalid slug shapes land under `failed` with the slug regex
@@ -280,7 +280,7 @@ describe('hire-all — hireAllSubagents', () => {
     assert.deepEqual(result.created, []);
     assert.equal(result.failed.length, 1);
     assert.equal(result.failed[0].slug, 'ghost');
-    assert.match(result.failed[0].errors[0], /\.claude\/agents\/ghost\.md/);
+    assert.match(result.failed[0].errors[0], /\.opencode\/agent\/ghost\.md/);
     assert.match(result.failed[0].errors[0], /not found|does not exist/i);
 
     // No wrapper was created.

@@ -53,6 +53,8 @@ import type { AgentStore } from '../storage/agent-store.js';
 export const PLUGIN_SUBAGENT_PREFIXES: readonly string[] = Object.freeze([
   'oh-my-openagent',
   'gstack',
+  'oh-my-claudecode',
+  'geo',
 ]);
 
 /**

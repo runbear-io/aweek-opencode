@@ -5,7 +5,7 @@
  * The /aweek:hire flow is now routed by ./hire-route.ts and handled by
  * ./hire-create-new.ts, ./hire-all.ts, ./hire-select-some.ts, and
  * ./init-hire-menu.ts. Identity data (name, role, system prompt) lives in
- * .claude/agents/<slug>.md — the aweek JSON only stores scheduling fields.
+ * .opencode/agent/<slug>.md — the aweek JSON only stores scheduling fields.
  */
 
 export {

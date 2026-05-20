@@ -5,9 +5,9 @@
  *
  * After `/aweek:init` finishes its infrastructure steps (ensure data dir,
  * register skills, optional heartbeat install) the skill markdown presents a
- * final interactive prompt offering to hire one or more Claude Code subagents
+ * final interactive prompt offering to hire one or more OpenCode subagents
  * right now. When at least one **unhired** subagent exists under
- * `.claude/agents/<slug>.md` the user sees an interactive four-option menu:
+ * `.opencode/agent/<slug>.md` the user sees an interactive four-option menu:
  *
  *   1. **Hire all**    — wrap every unhired subagent into an aweek JSON in one
  *                        pass.
@@ -102,7 +102,7 @@ export const INIT_HIRE_MENU_OPTIONS: readonly InitHireMenuOption[] = Object.free
     value: INIT_HIRE_MENU_CHOICE.HIRE_ALL,
     label: 'Hire all',
     description:
-      'Wrap every unhired subagent under .claude/agents/ into an aweek scheduling JSON in one pass.',
+      'Wrap every unhired subagent under .opencode/agent/ into an aweek scheduling JSON in one pass.',
     requiresUnhired: true,
   }),
   Object.freeze({
@@ -140,7 +140,7 @@ export const DEFAULT_MENU_PROMPT_TEXT =
  * reduced to `create-new` + `skip` in this state — there is nothing to adopt.
  */
 export const DEFAULT_MENU_PROMPT_TEXT_NO_UNHIRED =
-  'Infrastructure setup is complete. No unhired subagents were found under .claude/agents/. Would you like to create one now or skip?';
+  'Infrastructure setup is complete. No unhired subagents were found under .opencode/agent/. Would you like to create one now or skip?';
 
 /** Injectable discovery helper signature. */
 export type ListUnhiredFn = (
@@ -232,7 +232,7 @@ export async function buildInitHireMenu({
  * markdown can echo it to the user in place of the dropped prompt.
  */
 export const DEFAULT_FALL_THROUGH_REASON =
-  'No unhired subagents were found under .claude/agents/. Auto-delegating to /aweek:hire (create-new) — there is nothing to adopt and the only useful next action is to create a new agent.';
+  'No unhired subagents were found under .opencode/agent/. Auto-delegating to /aweek:hire (create-new) — there is nothing to adopt and the only useful next action is to create a new agent.';
 
 /** Options accepted by {@link resolveInitHireMenu}. */
 export interface ResolveInitHireMenuOptions extends BuildInitHireMenuOptions {
@@ -394,7 +394,7 @@ export function validateInitHireMenuChoice(
       choice === INIT_HIRE_MENU_CHOICE.SELECT_SOME
     ) {
       errors.push(
-        `Choice "${choice}" is not available: no unhired subagents were found under .claude/agents/. Pick "create-new" or "skip" instead.`,
+        `Choice "${choice}" is not available: no unhired subagents were found under .opencode/agent/. Pick "create-new" or "skip" instead.`,
       );
     }
   }

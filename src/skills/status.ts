@@ -129,7 +129,7 @@ export async function buildAgentStatus({
     state = pending > 0 ? 'active' : 'idle';
   }
 
-  // Identity lives in `.claude/agents/SLUG.md`, not in the aweek JSON. The
+  // Identity lives in `.opencode/agent/SLUG.md`, not in the aweek JSON. The
   // caller passes live name/role from there via displayName/displayRole.
   // We still tolerate legacy configs that happen to have an `identity` block
   // so tests (and any in-flight refactor steps) don't crash mid-migration.

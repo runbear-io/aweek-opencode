@@ -62,7 +62,7 @@ export interface RegisterArtifactOpts {
   projectRoot: string;
   /** `.aweek/agents` directory — owned by the heartbeat / CLI. */
   agentsDir: string;
-  /** Agent slug producing the artifact (matches `.claude/agents/<slug>.md`). */
+  /** Agent slug producing the artifact (matches `.opencode/agent/<slug>.md`). */
   agentId: string;
   /** Weekly-plan task id this artifact belongs to. */
   taskId: string;

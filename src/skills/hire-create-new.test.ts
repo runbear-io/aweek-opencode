@@ -3,7 +3,7 @@
  *
  * The create-new path collects exactly three fields from the user (name,
  * description, system prompt), slugifies the name, and writes a minimal
- * `.claude/agents/<slug>.md` file with `name` + `description` frontmatter.
+ * `.opencode/agent/<slug>.md` file with `name` + `description` frontmatter.
  * These tests lock that contract and the collision-refusal behaviour that
  * keeps it interoperable with the sibling adopt-existing path.
  */
@@ -90,10 +90,10 @@ describe('hire-create-new — createNewSubagent', () => {
   });
 
   afterEach(async () => {
-    await rm(join(tmpDir, '.claude'), { recursive: true, force: true });
+    await rm(join(tmpDir, '.opencode'), { recursive: true, force: true });
   });
 
-  it('writes .claude/agents/<slug>.md with minimal frontmatter and flags adopted:false', async () => {
+  it('writes .opencode/agent/<slug>.md with minimal frontmatter and flags adopted:false', async () => {
     const result = await createNewSubagent({
       name: 'Content Writer',
       description: 'Writes weekly briefs',
@@ -113,6 +113,7 @@ describe('hire-create-new — createNewSubagent', () => {
         '---',
         'name: content-writer',
         'description: Writes weekly briefs',
+        'mode: subagent',
         '---',
         '',
         'You are a content writer.',
@@ -227,16 +228,16 @@ describe('hire-create-new — createNewSubagent', () => {
     assert.equal(result.success, true);
     assert.equal(result.adopted, false);
     assert.equal(result.slug, 'agent-42');
-    assert.ok(result.path.endsWith(join('.claude', 'agents', 'agent-42.md')));
+    assert.ok(result.path.endsWith(join('.opencode', 'agent', 'agent-42.md')));
   });
 
   it('adopts a hand-written .md that the wizard never produced itself', async () => {
-    // Simulate a user who crafted `.claude/agents/handmade.md` before
+    // Simulate a user who crafted `.opencode/agent/handmade.md` before
     // running the hire wizard — e.g. an OMC-era subagent they want aweek
     // to schedule. The wizard must adopt the existing file verbatim instead
     // of clobbering the hand-edited content with wizard-shaped frontmatter.
     const { mkdir, writeFile } = await import('node:fs/promises');
-    const dir = join(tmpDir, '.claude', 'agents');
+    const dir = join(tmpDir, '.opencode', 'agent');
     await mkdir(dir, { recursive: true });
     const handmade = [
       '---',

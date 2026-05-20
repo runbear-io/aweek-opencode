@@ -1,12 +1,12 @@
 /**
  * Hire-all handler (Sub-AC 1 of AC 50301).
  *
- * Iterates over a list of Claude Code subagent slugs (typically the
+ * Iterates over a list of OpenCode subagent slugs (typically the
  * `route.slugs` payload produced by `routeInitHireMenuChoice` on the
  * `hire-all` or `select-some` branches of the `/aweek:init` post-setup menu)
  * and creates a minimal aweek scheduling JSON "shell" for each one.
  *
- * Identity stays in `.claude/agents/<slug>.md` (the single source of truth
+ * Identity stays in `.opencode/agent/<slug>.md` (the single source of truth
  * per the refactor) — this handler only materialises the aweek-side
  * wrapper. A fresh shell contains:
  *
@@ -40,7 +40,7 @@
  *      reason. This makes the handler idempotent: re-running hire-all on
  *      the same project is a no-op for already-wrapped subagents rather
  *      than an overwrite or an error.
- *   3. **Missing subagent `.md`** (no `.claude/agents/<slug>.md` on disk)
+ *   3. **Missing subagent `.md`** (no `.opencode/agent/<slug>.md` on disk)
  *      → recorded under `failed`. We refuse to create an aweek wrapper for
  *      a slug that has no matching subagent file because the heartbeat
  *      would immediately auto-pause such an agent as `subagent_missing`.
@@ -51,7 +51,7 @@
  *
  * Only a successful `AgentStore.save` adds the slug to `created`.
  *
- * The handler never writes to the user-level `~/.claude/agents/`
+ * The handler never writes to the user-level `~/.opencode/agent/`
  * directory — consistent with the project constraint.
  *
  * @module skills/hire-all
@@ -139,7 +139,7 @@ export interface HireAllResult {
 }
 
 /**
- * Wrap a batch of pre-existing Claude Code subagents with minimal aweek
+ * Wrap a batch of pre-existing OpenCode subagents with minimal aweek
  * scheduling JSON shells.
  *
  * Every slug is processed independently — a failure on one slug does NOT
@@ -249,7 +249,7 @@ export async function hireAllSubagents({
       failed.push({
         slug: slugStr,
         errors: [
-          `Subagent file .claude/agents/${slugStr}.md not found in project. Create the subagent first or run /aweek:hire create-new.`,
+          `Subagent file .opencode/agent/${slugStr}.md not found in project. Create the subagent first or run /aweek:hire create-new.`,
         ],
       });
       continue;

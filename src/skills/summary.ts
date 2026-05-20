@@ -332,7 +332,7 @@ export async function buildAgentDrillDown({ dataDir, agentId, date, lockOpts, pr
 
   // The subagent .md is the single source of truth for name + description.
   // Read it live so the drill-down view matches whatever the user has in
-  // .claude/agents/SLUG.md right now, not stale data from aweek JSON.
+  // .opencode/agent/SLUG.md right now, not stale data from aweek JSON.
   const subagent: any = await readSubagentIdentity(agentId, projectDir);
 
   const status = await buildAgentStatus({

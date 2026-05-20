@@ -557,7 +557,7 @@ describe('hire-select-some — formatSelectSomeResult', () => {
         success: false,
         created: ['writer'],
         skipped: [],
-        failed: [{ slug: 'ghost', errors: ['.claude/agents/ghost.md not found'] }],
+        failed: [{ slug: 'ghost', errors: ['.opencode/agent/ghost.md not found'] }],
       },
     });
     // Both the created and failed sections land in the output.

@@ -4,7 +4,7 @@
  * Rationale: other skills (`/aweek:plan`, `/aweek:manage`) take one agent at a
  * time, and `/aweek:summary` lists the whole roster unconditionally. Requests
  * like "update the weekly plans of active marketers" have no primitive today —
- * callers fall back to hand-rolled `cat`/`grep` over `.claude/agents/*.md`.
+ * callers fall back to hand-rolled `cat`/`grep` over `.opencode/agent/*.md`.
  * This skill gives every consumer (human-facing markdown and downstream bulk
  * operations) a single selection surface that reads identity live from the
  * subagent `.md` and lifecycle state from the aweek JSON + stores.

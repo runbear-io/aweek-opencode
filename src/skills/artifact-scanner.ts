@@ -1,7 +1,7 @@
 /**
  * Post-session artifact scanner.
  *
- * After a Claude Code CLI session completes, the heartbeat needs to register
+ * After a OpenCode CLI session completes, the heartbeat needs to register
  * any deliverable files the subagent dropped into its per-execution artifact
  * directory (`<agentsDir>/<agent>/artifacts/<taskId>_<executionId>/`). This
  * module walks that directory, classifies each file's `ArtifactType` from
@@ -221,7 +221,7 @@ export interface TaskDescriptor {
 export interface ScanArtifactDirectoryOpts {
   /** `.aweek/agents` root — owned by the heartbeat / CLI. */
   agentsDir: string;
-  /** Agent slug (matches `.claude/agents/<slug>.md`). */
+  /** Agent slug (matches `.opencode/agent/<slug>.md`). */
   agentId: string;
   /** Weekly-plan task id that ran in this execution. */
   taskId: string;

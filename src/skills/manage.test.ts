@@ -357,7 +357,7 @@ describe('manage skill (adapter over resume-agent)', () => {
   });
 
   // -------------------------------------------------------------------------
-  // AC 10 — delete also handles the Claude Code subagent .md file.
+  // AC 10 — delete also handles the OpenCode subagent .md file.
   // -------------------------------------------------------------------------
   describe('deleteAgent — subagent .md handling (AC 10)', () => {
     let tmpDir: string;
@@ -377,7 +377,7 @@ describe('manage skill (adapter over resume-agent)', () => {
       // Fresh project layout on every test.
       await rm(tmpDir, { recursive: true, force: true });
       dataDir = join(tmpDir, '.aweek', 'agents');
-      subagentsDir = join(tmpDir, '.claude', 'agents');
+      subagentsDir = join(tmpDir, '.opencode', 'agent');
       await mkdir(dataDir, { recursive: true });
       await mkdir(subagentsDir, { recursive: true });
 

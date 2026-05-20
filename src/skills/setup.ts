@@ -16,13 +16,13 @@
  *   - **Pure-ish.** Accept an injectable `spawnFn` (for `installDependencies`)
  *     so tests can exercise the full control flow without actually shelling
  *     out to pnpm.
- *   - **Framework-agnostic.** No AskUserQuestion / Claude Code harness coupling.
+ *   - **Framework-agnostic.** No AskUserQuestion / OpenCode harness coupling.
  *     The `skills/setup/SKILL.md` wrapper handles interactive confirmation.
  *
  * Higher-level setup helpers compose on top of these primitives:
  * `detectInitState` reports idempotency state, and `installHeartbeat`
  * gates the destructive crontab write behind explicit user confirmation.
- * Slash-command discovery is handled by the Claude Code plugin system
+ * Slash-command discovery is handled by the OpenCode plugin system
  * (see `.claude-plugin/plugin.json`), not this module.
  */
 import { execFile, spawn } from 'node:child_process';
@@ -873,7 +873,7 @@ export async function installCronHeartbeat({
  * Heartbeat platform dispatcher
  * ------------------------------------------------------------------ *
  *
- * Cron can't reach the macOS Keychain, so Claude Code's subscription
+ * Cron can't reach the macOS Keychain, so OpenCode's subscription
  * OAuth tokens are invisible to cron-spawned `claude` processes on
  * darwin — users hit a `/login` prompt every tick. Launchd user agents
  * run inside the user's aqua session and inherit Keychain access,
@@ -1248,7 +1248,7 @@ export interface HireLaunchInstruction {
 /**
  * Build the machine-readable `/aweek:hire` handoff instruction.
  *
- * Shape matches what the skill markdown emits to the Claude Code
+ * Shape matches what the skill markdown emits to the OpenCode
  * harness so it can either (a) render a hint in the final summary or
  * (b) invoke the hire skill directly via SlashCommand.
  */

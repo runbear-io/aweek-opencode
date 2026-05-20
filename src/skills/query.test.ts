@@ -165,7 +165,7 @@ async function setup() {
   tmpDir = await mkdtemp(join(tmpdir(), 'query-test-'));
   projectDir = tmpDir;
   dataDir = join(projectDir, '.aweek', 'agents');
-  await mkdir(join(projectDir, '.claude', 'agents'), { recursive: true });
+  await mkdir(join(projectDir, '.opencode', 'agent'), { recursive: true });
 }
 
 async function teardown() {

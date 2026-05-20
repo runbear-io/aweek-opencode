@@ -176,7 +176,7 @@ describe('init-hire-menu — buildInitHireMenu (real filesystem round-trip)', ()
   });
 
   afterEach(async () => {
-    await rm(join(tmpDir, '.claude'), { recursive: true, force: true });
+    await rm(join(tmpDir, '.opencode'), { recursive: true, force: true });
     await rm(join(tmpDir, '.aweek'), { recursive: true, force: true });
   });
 
@@ -639,7 +639,7 @@ describe('init-hire-menu — resolveInitHireMenu (Sub-AC 3 fall-through)', () =>
   });
 
   it('integrates with the real listUnhiredSubagents — no unhired ⇒ fall-through', async () => {
-    // Round-trip against an empty tmp project (no .claude/agents/) to prove
+    // Round-trip against an empty tmp project (no .opencode/agent/) to prove
     // resolveInitHireMenu wires through to the production discovery helper.
     const tmpProject = await mkdtemp(
       join(tmpdir(), 'aweek-init-hire-fallthrough-'),

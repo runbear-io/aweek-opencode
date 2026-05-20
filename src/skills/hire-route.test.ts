@@ -4,7 +4,7 @@
  * vs Create new) or forces the create-new path.
  *
  * These tests lock in:
- *   - scanning of `.claude/agents/*.md` for hireable slugs,
+ *   - scanning of `.opencode/agent/*.md` for hireable slugs,
  *   - exclusion of plugin-namespaced slugs (oh-my-claudecode, geo) per the
  *     v1 constraint,
  *   - exclusion of already-hired slugs (ones with a matching `.aweek/agents/
@@ -48,7 +48,7 @@ describe('hire-route — isPluginSubagent + PLUGIN_SUBAGENT_PREFIXES', () => {
     // Lock the v1 constraint: plugin subagents are excluded from hireable
     // lists. If a sibling plugin ships (e.g. a `figma` plugin) and we want
     // to exclude it, that's a conscious edit here, not a drive-by.
-    assert.deepEqual([...PLUGIN_SUBAGENT_PREFIXES], ['oh-my-claudecode', 'geo']);
+    assert.deepEqual([...PLUGIN_SUBAGENT_PREFIXES], ['oh-my-openagent', 'gstack', 'oh-my-claudecode', 'geo']);
     assert.ok(Object.isFrozen(PLUGIN_SUBAGENT_PREFIXES));
   });
 
@@ -94,15 +94,15 @@ describe('hire-route — listProjectSubagentSlugs', () => {
   });
 
   afterEach(async () => {
-    await rm(join(tmpDir, '.claude'), { recursive: true, force: true });
+    await rm(join(tmpDir, '.opencode'), { recursive: true, force: true });
   });
 
-  it('returns an empty array when .claude/agents does not exist', async () => {
+  it('returns an empty array when .opencode/agent does not exist', async () => {
     const slugs = await listProjectSubagentSlugs({ projectDir: tmpDir });
     assert.deepEqual(slugs, []);
   });
 
-  it('returns well-formed slugs from .claude/agents/*.md, alphabetically', async () => {
+  it('returns well-formed slugs from .opencode/agent/*.md, alphabetically', async () => {
     // Write three subagents in non-alphabetical order — result must come
     // back sorted so the wizard's selection prompt is deterministic.
     await writeSubagentFile({
@@ -129,7 +129,7 @@ describe('hire-route — listProjectSubagentSlugs', () => {
   });
 
   it('ignores non-.md files and hand-named files whose basename is not a valid slug', async () => {
-    const dir = join(tmpDir, '.claude', 'agents');
+    const dir = join(tmpDir, '.opencode', 'agent');
     await mkdir(dir, { recursive: true });
 
     // Valid subagent.
@@ -164,7 +164,7 @@ describe('hire-route — listUnhiredSubagents', () => {
   });
 
   afterEach(async () => {
-    await rm(join(tmpDir, '.claude'), { recursive: true, force: true });
+    await rm(join(tmpDir, '.opencode'), { recursive: true, force: true });
     await rm(join(tmpDir, '.aweek'), { recursive: true, force: true });
   });
 
@@ -236,7 +236,7 @@ describe('hire-route — listUnhiredSubagents', () => {
       projectDir: tmpDir,
     });
     // Simulate a project that (against recommendation) copied a plugin
-    // subagent file into .claude/agents/. The wizard must still hide it.
+    // subagent file into .opencode/agent/. The wizard must still hide it.
     await writeSubagentFile({
       slug: 'oh-my-claudecode-explore',
       description: 'Plugin subagent',
@@ -270,7 +270,7 @@ describe('hire-route — determineHireRoute', () => {
   });
 
   afterEach(async () => {
-    await rm(join(tmpDir, '.claude'), { recursive: true, force: true });
+    await rm(join(tmpDir, '.opencode'), { recursive: true, force: true });
     await rm(join(tmpDir, '.aweek'), { recursive: true, force: true });
   });
 

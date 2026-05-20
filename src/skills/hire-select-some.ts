@@ -2,8 +2,8 @@
  * Select-some handler (Sub-AC 2 of AC 50302).
  *
  * The `/aweek:init` four-option menu's **Select some** branch lets the user
- * multi-select a subset of the unhired Claude Code subagents discovered
- * under `.claude/agents/<slug>.md` and wrap each picked slug into a minimal
+ * multi-select a subset of the unhired OpenCode subagents discovered
+ * under `.opencode/agent/<slug>.md` and wrap each picked slug into a minimal
  * aweek scheduling JSON shell. This module is the data primitive for that
  * flow:
  *
@@ -11,7 +11,7 @@
  *     subagents as a multi-select payload (`value`, `label`, `description`)
  *     the skill markdown can hand straight to `AskUserQuestion`. The
  *     description is enriched from the live frontmatter of
- *     `.claude/agents/<slug>.md` so the user sees what each subagent does
+ *     `.opencode/agent/<slug>.md` so the user sees what each subagent does
  *     before picking it.
  *   - {@link runSelectSomeHire} is the end-to-end handler: it re-validates
  *     the user's selection against the menu's unhired list (defense in
@@ -23,7 +23,7 @@
  *
  * ### Design contract
  *
- * - Identity lives in `.claude/agents/<slug>.md` (the sole source of truth
+ * - Identity lives in `.opencode/agent/<slug>.md` (the sole source of truth
  *   per the refactor). This handler only materialises the aweek-side
  *   wrapper — it never edits the `.md` files.
  * - Per-slug safety rails (plugin-namespaced skip, already-hired skip,
@@ -61,7 +61,7 @@ export const DEFAULT_SELECT_SOME_PROMPT_TEXT =
  * multi-select picker readable even when metadata is missing.
  */
 export function defaultChoiceDescription(slug: string): string {
-  return `Wrap .claude/agents/${slug}.md into an aweek scheduling JSON shell (empty goals / plans, default budget).`;
+  return `Wrap .opencode/agent/${slug}.md into an aweek scheduling JSON shell (empty goals / plans, default budget).`;
 }
 
 /** Injectable identity reader signature accepted by {@link buildSelectSomeChoices}. */
@@ -110,7 +110,7 @@ export interface SelectSomeChoicesPayload {
  * `AskUserQuestion`.
  *
  * Each unhired slug becomes one choice entry enriched with the live name +
- * description read from `.claude/agents/<slug>.md`. When the .md file is
+ * description read from `.opencode/agent/<slug>.md`. When the .md file is
  * missing or has no frontmatter `description`, the choice falls back to a
  * generic "Wrap into aweek scheduling JSON" line — the user still sees the
  * slug and can make an informed pick.

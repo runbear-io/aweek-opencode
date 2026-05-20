@@ -5,7 +5,7 @@
  * wizard prompts the user for exactly three fields — agent name, a short
  * description, and the system prompt — and hands them to this module. We
  * derive a filesystem-safe slug from the name, validate all three inputs,
- * and write a brand-new subagent file at `.claude/agents/SLUG.md` with
+ * and write a brand-new subagent file at `.opencode/agent/SLUG.md` with
  * minimal frontmatter (`name` + `description`) plus the system prompt as
  * the body.
  *
@@ -20,9 +20,9 @@
  *   - No model / tools / skills / MCP prompts (the wizard stays minimal per
  *     the `minimal_new_code_surface` constraint; users who want to override
  *     any of those open the generated `.md` file and edit it).
- *   - Never writes to the user-level `~/.claude/agents/` directory — only
- *     to the project-level `.claude/agents/`.
- *   - Adopt-on-collision: if `.claude/agents/<slug>.md` already exists, the
+ *   - Never writes to the user-level `~/.opencode/agent/` directory — only
+ *     to the project-level `.opencode/agent/`.
+ *   - Adopt-on-collision: if `.opencode/agent/<slug>.md` already exists, the
  *     helper leaves the existing file untouched and returns
  *     `{ success: true, adopted: true, ... }` with the on-disk content. The
  *     user's provided `description` / `systemPrompt` are intentionally
@@ -82,7 +82,7 @@ export function validateCreateNewInput(
   const slug = slugifyName(name || '');
   if (slug.length === 0) {
     errors.push(
-      'Name must contain at least one alphanumeric character so it can be slugified into a .claude/agents/<slug>.md filename',
+      'Name must contain at least one alphanumeric character so it can be slugified into a .opencode/agent/<slug>.md filename',
     );
   } else {
     const slugCheck = validateSubagentSlug(slug);
@@ -132,7 +132,7 @@ export type CreateNewSubagentResult =
 
 /**
  * Create a brand-new subagent — or adopt an existing one on collision — by
- * ensuring `.claude/agents/<slug>.md` is present on disk.
+ * ensuring `.opencode/agent/<slug>.md` is present on disk.
  *
  * On a fresh create, returns `{ success: true, adopted: false, slug, path,
  * content }` where `content` is the bytes just written.

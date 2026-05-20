@@ -2,7 +2,7 @@
  * Tests for the `run-once` skill.
  *
  * The real executor is never invoked — tests always inject an `executeFn`
- * stub so nothing spawns a Claude Code CLI session. Filesystem state is
+ * stub so nothing spawns a OpenCode CLI session. Filesystem state is
  * scoped to a tmpdir so activity-log writes don't leak between cases.
  */
 import { describe, it, beforeEach, afterEach } from 'node:test';
