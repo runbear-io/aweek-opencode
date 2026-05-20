@@ -1,15 +1,14 @@
 /**
- * CLI Session Launcher — spawns Claude Code CLI processes for agent task execution.
+ * CLI Session Launcher — spawns OpenCode CLI processes for agent task execution.
  *
  * Responsibilities:
- * - Build CLI argv that references a Claude Code subagent by slug
+ * - Build CLI argv that references an OpenCode agent by slug
  *   (`--agent SUBAGENT_REF`), never by inline identity.
- * - Append runtime scheduling context (task id, objective, week, extra
- *   context) to the subagent's system prompt via `--append-system-prompt`,
- *   so the subagent's `.claude/agents/<slug>.md` file remains the sole
- *   source of truth for identity, system prompt, model, tools, skills, and
- *   MCP servers.
- * - Spawn `claude` CLI as a child process with proper argument injection.
+ * - Prefix runtime scheduling context (task id, objective, week, extra
+ *   context) to the OpenCode run message, so the agent's
+ *   `.opencode/agent/<slug>.md` file remains the source of truth for
+ *   identity, prompt, model, permissions, tools, skills, and MCP servers.
+ * - Spawn `opencode` CLI as a child process with proper argument injection.
  * - Capture stdout/stderr for downstream token-usage parsing.
  * - Return structured session results (output, exit code, duration).
  * - Support configurable CLI path, working directory, and timeout.
@@ -22,7 +21,7 @@
  *
  * IMPORTANT: This module does NOT construct a system prompt from agent
  * JSON. The aweek JSON is scheduling-only — goals, plans, budget, inbox,
- * logs. The `.claude/agents/<slug>.md` file owns identity. Callers pass
+ * logs. The `.opencode/agent/<slug>.md` file owns identity. Callers pass
  * only the subagent slug plus a task context.
  */
 
@@ -31,7 +30,7 @@ import type { ChildProcess, SpawnOptions } from 'node:child_process';
 import { createInterface } from 'node:readline';
 
 /** Default CLI binary name */
-const DEFAULT_CLI = 'claude';
+const DEFAULT_CLI = 'opencode';
 
 /** Default session timeout: 30 minutes (in ms) */
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
@@ -65,7 +64,7 @@ export interface TaskContext {
 export interface SessionResult {
   /** The agent that ran */
   agentId: string;
-  /** The subagent slug used for `--agent` */
+  /** The OpenCode agent slug used for `--agent` */
   subagentRef: string;
   /** The task that was executed */
   taskId: string;
@@ -110,7 +109,7 @@ export type SpawnFn = (
 ) => ChildProcess;
 
 export interface LaunchSessionOpts {
-  /** CLI binary path/name (default: 'claude') */
+  /** CLI binary path/name (default: 'opencode') */
   cli?: string;
   /** Working directory for the CLI process */
   cwd?: string;
@@ -211,8 +210,8 @@ export function buildRuntimeContext(task: TaskContext | null | undefined): strin
     '## aweek Runtime Context',
     '',
     'You are running as a scheduled aweek heartbeat task. The identity,',
-    'tools, skills, and model you see above are defined in your subagent',
-    '`.claude/agents/<slug>.md` file — this section adds the per-tick',
+    'tools, skills, and model you see above are defined in your OpenCode agent',
+    '`.opencode/agent/<slug>.md` file — this section adds the per-tick',
     'scheduling coordinates for the current invocation.',
     '',
     `Task ID: ${task.taskId}`,
@@ -271,25 +270,17 @@ export function buildTaskPrompt(task: TaskContext | null | undefined): string {
 }
 
 /**
- * Build CLI arguments array for the `claude` command.
+ * Build CLI arguments array for the `opencode` command.
  *
  * Constructs the argument list:
- *   claude --print --output-format stream-json --verbose --agent REF --append-system-prompt RUNTIME_CONTEXT TASK
+ *   opencode run --format json --agent REF [--model MODEL] TASK
  *
- * - `--print` runs the CLI non-interactively.
- * - `--output-format stream-json --verbose` emits one JSON event per line
- *   covering system init, the user prompt, every assistant turn (with
- *   tool_use blocks), every tool_result, and the final result + usage.
- *   Claude Code requires `--verbose` alongside `stream-json` under
- *   `--print`. The heartbeat persists the full NDJSON stream per
- *   execution so the dashboard can render an execution log; token usage is
- *   pulled from the final `{type:"result"}` event by `parseTokenUsage`.
- * - `--agent REF` selects the Claude Code subagent defined by
- *   `.claude/agents/<REF>.md` (owner of identity, model, tools, skills,
- *   and MCP servers).
- * - `--append-system-prompt` layers per-task scheduling metadata onto the
- *   subagent's own system prompt without mutating the .md file.
- * - The final positional argument is the user-prompt TASK.
+ * - `run` executes OpenCode non-interactively.
+ * - `--format json` emits machine-readable events/results.
+ * - `--agent REF` selects the OpenCode agent defined by
+ *   `.opencode/agent/<REF>.md`.
+ * - OpenCode does not expose Claude Code's `--append-system-prompt`, so the
+ *   aweek runtime context is prepended to the positional task prompt.
  */
 export function buildCliArgs(
   subagentRef: string,
@@ -299,13 +290,12 @@ export function buildCliArgs(
   assertSubagentRef(subagentRef);
   const runtimeContext = buildRuntimeContext(task);
   const userPrompt = buildTaskPrompt(task);
+  const prompt = `${runtimeContext}\n\n${userPrompt}`;
 
   const args: string[] = [
-    '--print',
-    '--output-format', 'stream-json',
-    '--verbose',
+    'run',
+    '--format', 'json',
     '--agent', subagentRef,
-    '--append-system-prompt', runtimeContext,
   ];
 
   if (opts.model) {
@@ -317,13 +307,13 @@ export function buildCliArgs(
   }
 
   // The user prompt is the positional argument
-  args.push(userPrompt);
+  args.push(prompt);
 
   return args;
 }
 
 /**
- * Spawn a Claude Code CLI session for an agent task.
+ * Spawn an OpenCode CLI session for an agent task.
  *
  * This is the main entry point. It:
  * 1. Validates inputs
@@ -392,7 +382,7 @@ export async function launchSession(
         }, timeoutMs)
       : null;
 
-    // Stream-json emits one event per line. We consume stdout via readline
+    // OpenCode JSON output may emit one event per line. We consume stdout via readline
     // so the execution-log writer sees each event atomically and we still
     // accumulate the full stdout for parseTokenUsage fallbacks.
     if (!child.stdout) {
@@ -479,7 +469,7 @@ export async function launchSession(
  * from the data structures used by the heartbeat system. The returned
  * shape is intentionally minimal — agentId, subagentRef, and a task
  * context object. Identity, system prompt, model, and tools are NOT
- * sourced from agent JSON; they live in `.claude/agents/<slug>.md`.
+ * sourced from agent JSON; they live in `.opencode/agent/<slug>.md`.
  */
 export function buildSessionConfig(
   agentConfig: BuildSessionAgentConfig | null | undefined,
@@ -508,7 +498,7 @@ export function buildSessionConfig(
 }
 
 // ──────────────────────────────────────────────────────────────────────
-// Project Claude Session (Slack execution surface)
+// Project OpenCode Session (Slack execution surface)
 // ──────────────────────────────────────────────────────────────────────
 //
 // The functions below are the CLI driver for the Slack channel adapter
@@ -519,7 +509,7 @@ export function buildSessionConfig(
 //     persisted to per-agent execution logs, accounted against per-agent
 //     weekly budgets.
 //   - `spawnProjectClaudeSession` is the Slack path: project-level
-//     Claude (no `--agent`), conversational prompt piped via stdin,
+//     OpenCode, conversational prompt passed as the run message,
 //     persisted under `.aweek/channels/slack/`, isolated from the
 //     heartbeat lock and budget.
 //
@@ -530,19 +520,18 @@ export function buildSessionConfig(
 
 /**
  * Options for {@link buildProjectClaudeCliArgs}. All fields optional;
- * an empty object yields the project-Claude default argv.
+ * an empty object yields the project-OpenCode default argv.
  */
 export interface BuildProjectClaudeCliArgsOpts {
   /**
-   * Resume an existing Claude Code CLI session id. Set on every turn
+   * Resume an existing OpenCode CLI session id. Set on every turn
    * after the first; omitted on the first turn so the CLI mints a new
    * session id we can persist for the thread.
    */
   resumeSessionId?: string;
   /**
-   * Slack-mode banner appended to the system prompt via
-   * `--append-system-prompt`. Empty / undefined are treated identically
-   * (the flag is omitted entirely so the CLI uses its own default).
+   * Slack-mode banner prepended to the run message. Empty / undefined are
+   * treated identically.
    */
   systemPromptAppend?: string;
   /** Optional model override (e.g. `'opus'`, `'sonnet'`). */
@@ -550,14 +539,11 @@ export interface BuildProjectClaudeCliArgsOpts {
 }
 
 /**
- * Build the argv for a Slack-driven project-level Claude CLI invocation.
+ * Build the argv for a Slack-driven project-level OpenCode CLI invocation.
  *
  * Fixed flags (always present):
- *   - `--print` — non-interactive run; exit when the turn completes.
- *   - `--output-format stream-json --verbose` — one NDJSON event per
- *     line covering system init, every assistant block, every tool_use
- *     / tool_result, and the final `{type:"result"}` event with token
- *     usage. Verbose is required by the CLI under `--print stream-json`.
+ *   - `run` — non-interactive run; exit when the turn completes.
+ *   - `--format json` — machine-readable output for the Slack bridge.
  *   - `--dangerously-skip-permissions` — Slack-mode bypass. The Slack
  *     thread is the human-in-the-loop, not a CLI approval prompt;
  *     mirrors `permissionMode='bypassPermissions'` +
@@ -565,34 +551,24 @@ export interface BuildProjectClaudeCliArgsOpts {
  *     `src/serve/data/chat.ts`.
  *
  * Conditional flags:
- *   - `--resume <id>` — appended only when `resumeSessionId` is set.
- *   - `--append-system-prompt <banner>` — appended only when
- *     `systemPromptAppend` is a non-empty string.
+ *   - `--session <id>` — appended only when `resumeSessionId` is set.
  *   - `--model <name>` — appended only when `model` is set.
  *
- * v1 NEVER appends `--agent`: subagent identities are not directly
- * addressable from Slack. Project Claude reaches them transitively via
- * `Task()` / `aweek exec` under bypassPermissions.
+ * v1 NEVER appends `--agent`: agent identities are not directly addressable
+ * from Slack. Project OpenCode reaches them transitively via `task` / `aweek
+ * exec` under bypassPermissions.
  */
 export function buildProjectClaudeCliArgs(
   opts: BuildProjectClaudeCliArgsOpts = {},
 ): string[] {
   const args: string[] = [
-    '--print',
-    '--output-format', 'stream-json',
-    '--verbose',
+    'run',
+    '--format', 'json',
     '--dangerously-skip-permissions',
   ];
 
   if (opts.resumeSessionId) {
-    args.push('--resume', opts.resumeSessionId);
-  }
-
-  if (
-    typeof opts.systemPromptAppend === 'string' &&
-    opts.systemPromptAppend.length > 0
-  ) {
-    args.push('--append-system-prompt', opts.systemPromptAppend);
+    args.push('--session', opts.resumeSessionId);
   }
 
   if (opts.model) {
@@ -602,6 +578,13 @@ export function buildProjectClaudeCliArgs(
   return args;
 }
 
+function buildProjectOpenCodePrompt(prompt: string, systemPromptAppend?: string): string {
+  if (typeof systemPromptAppend === 'string' && systemPromptAppend.length > 0) {
+    return `${systemPromptAppend}\n\n${prompt}`;
+  }
+  return prompt;
+}
+
 /**
  * Options for {@link spawnProjectClaudeSession}.
  */
@@ -609,18 +592,17 @@ export interface SpawnProjectClaudeSessionOpts
   extends BuildProjectClaudeCliArgsOpts {
   /**
    * Working directory for the spawned CLI — the aweek project root.
-   * The CLI inherits this path so `Task()` / `aweek exec` invocations
-   * land in the right `.claude/agents/` and `.aweek/` trees.
+   * The CLI inherits this path so task / `aweek exec` invocations land in
+   * the right `.opencode/agent/` and `.aweek/` trees.
    */
   cwd: string;
   /**
-   * Prompt text. Piped verbatim to the child's stdin and stdin is then
-   * closed. Stdin piping (instead of a positional argv) avoids quoting
-   * traps for free-form Slack messages that may contain newlines,
-   * single/double quotes, or shell metacharacters.
+   * Prompt text. Passed as the positional `opencode run` message. `spawn`
+   * avoids shell quoting traps for free-form Slack messages that may contain
+   * newlines, single/double quotes, or shell metacharacters.
    */
   prompt: string;
-  /** Optional CLI binary override (default: `'claude'`). */
+  /** Optional CLI binary override (default: `'opencode'`). */
   cli?: string;
   /** Additional environment variables merged onto `process.env`. */
   env?: NodeJS.ProcessEnv;
@@ -637,7 +619,7 @@ export interface SpawnProjectClaudeSessionOpts
    */
   signal?: AbortSignal;
   /**
-   * Per-line stdout callback. Invoked once per stream-json NDJSON event
+   * Per-line stdout callback. Invoked once per OpenCode JSON event
    * the CLI emits, in arrival order, with no internal buffering.
    * Callbacks that throw are swallowed so a downstream parsing bug
    * cannot orphan the spawned process.
@@ -669,20 +651,20 @@ export interface SpawnProjectClaudeSessionResult {
 }
 
 /**
- * Spawn `claude --print --output-format stream-json --verbose ...` in
- * the aweek project root, pipe `prompt` to stdin, stream stdout NDJSON
+ * Spawn `opencode run --format json ...` in
+ * the aweek project root, stream stdout JSON/NDJSON
  * lines back through `onStdoutLine`, and resolve with the final exit
  * code + buffered stderr.
  *
- * Designed for the Slack execution surface: project-level Claude (no
- * `--agent`), `--resume <id>` reuse for thread continuity, and
+ * Designed for the Slack execution surface: project-level OpenCode,
+ * `--session <id>` reuse for thread continuity, and
  * abort-driven termination so a stalled CLI cannot pin a Slack
  * thread's per-thread lock indefinitely.
  *
  * Lifecycle / failure modes:
  *
  *   - **Synchronous spawn failure** — `spawnFn` throws (e.g.
- *     `spawn ENOENT` because `claude` is not on PATH). The promise
+ *     `spawn ENOENT` because `opencode` is not on PATH). The promise
  *     rejects with `Failed to spawn CLI process: <message>`.
  *
  *   - **Asynchronous child error** — the child emits an `'error'`
@@ -724,6 +706,7 @@ export async function spawnProjectClaudeSession(
     systemPromptAppend: opts.systemPromptAppend,
     model: opts.model,
   });
+  cliArgs.push(buildProjectOpenCodePrompt(opts.prompt, opts.systemPromptAppend));
 
   // Fast path: caller already aborted before we did any work. Skip the
   // spawn entirely and report `killed: true` so the caller can short
@@ -737,7 +720,7 @@ export async function spawnProjectClaudeSession(
 
   const spawnOpts: SpawnOptions = {
     cwd: opts.cwd,
-    stdio: ['pipe', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, ...opts.env },
   };
 
@@ -764,11 +747,6 @@ export async function spawnProjectClaudeSession(
       reject(new Error('Spawned child has no stderr stream'));
       return;
     }
-    if (!child.stdin) {
-      reject(new Error('Spawned child has no stdin stream'));
-      return;
-    }
-
     let stderr = '';
     let killed = false;
     let settled = false;
@@ -819,7 +797,7 @@ export async function spawnProjectClaudeSession(
       resolve({ exitCode: childExitCode, killed, stderr, cliArgs });
     };
 
-    // Stream-json emits one event per line. Use readline so the caller
+    // OpenCode JSON output may emit one event per line. Use readline so the caller
     // sees each event atomically and we still resolve only after every
     // buffered line has flushed.
     const rl = createInterface({ input: child.stdout, crlfDelay: Infinity });
@@ -873,27 +851,14 @@ export async function spawnProjectClaudeSession(
       maybeResolve();
     });
 
-    // Pipe the prompt to stdin and close. EPIPE shows up if the CLI
-    // exits before reading all of stdin (e.g. because `--print` rejected
-    // the argv); we swallow the error event because the canonical
-    // signal is the child's exit code, not the stdin write status.
-    child.stdin.on('error', () => {
-      // Ignored on purpose — see the comment above.
-    });
-
-    try {
-      child.stdin.write(opts.prompt);
-      child.stdin.end();
-    } catch {
-      // Same reasoning — defer to the child's exit code.
-    }
   });
 }
 
 /**
  * Parse token usage from CLI session JSON output.
  *
- * Claude Code CLI with --output-format json includes token usage in its output.
+ * OpenCode CLI with --format json includes token usage in its output when the
+ * selected provider reports usage.
  * This function extracts the total tokens used from the session output.
  */
 export function parseTokenUsage(stdout: unknown): TokenUsage | null {
@@ -902,7 +867,7 @@ export function parseTokenUsage(stdout: unknown): TokenUsage | null {
   try {
     const parsed = JSON.parse(stdout) as Record<string, unknown>;
 
-    // Claude CLI JSON output may include usage at the top level or nested
+    // CLI JSON output may include usage at the top level or nested
     const resultObj = parsed.result as Record<string, unknown> | undefined;
     const usage = (parsed.usage as Record<string, unknown> | undefined)
       || (resultObj && (resultObj.usage as Record<string, unknown> | undefined));
