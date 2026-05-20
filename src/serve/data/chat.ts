@@ -1,12 +1,11 @@
 /**
  * Chat data layer — bridges the SSE transport in `src/serve/server.ts`
- * (Vercel AI SDK `useChat` on the client) to the Anthropic Agent SDK's
- * `query()` async generator (`@anthropic-ai/claude-agent-sdk`).
+ * (Vercel AI SDK `useChat` on the client) to `opencode run --format json`.
  *
- * Sub-AC 2 of AC 1 scope: this module wires the Anthropic Agent SDK so
+ * Sub-AC 2 of AC 1 scope: this module wires the OpenCode CLI so
  * that the SPA's floating chat panel can stream a single agent turn end
  * to end. The defining guarantee is **non-buffered streaming** — every
- * `SDKMessage` produced by the Agent SDK's `Query` is yielded onward as
+ * `SDKMessage` produced by the OpenCode runner is yielded onward as
  * a `ChatStreamEvent` immediately, with no accumulator or wait-for-end
  * pattern between the SDK and the SSE writer in `server.ts`. That
  * preserves the rubric's "first SSE chunk within 2 seconds" guarantee
@@ -19,7 +18,7 @@
  *     a graceful in-flight cutoff
  *   - system preamble injection (plan.md summary + recent activity log
  *     entries + ISO-week key + budget remaining)
- *   - subagent identity loading from `.claude/agents/<slug>.md` plus
+ *   - subagent identity loading from `.opencode/agent/<slug>.md` plus
  *     MCP server passthrough so chat has full tool parity with the
  *     heartbeat CLI session path
  *
@@ -29,22 +28,48 @@
  *     chat panel.
  *   - The Agent SDK runner is **dependency-injectable** via the
  *     `runQuery` parameter so unit tests can drive deterministic
- *     message sequences without invoking the real `claude` CLI. The
+ *     message sequences without invoking the real `opencode` CLI. The
  *     non-buffering invariant is exercised through this seam.
  *   - This module is **read/translate only** — it never persists chat
- *     state, never reads `.aweek/`, and never touches `.claude/agents`.
+ *     state, never reads `.aweek/`, and never touches `.opencode/agent`.
  *     Persistence, identity loading, budget enforcement, and preamble
  *     composition land in subsequent sub-ACs and remain orthogonal.
  *
  * @module serve/data/chat
  */
 
-import type {
-  Options as AgentSdkOptions,
-  SDKAssistantMessage,
-  SDKMessage,
-  SDKUserMessage,
-} from '@anthropic-ai/claude-agent-sdk';
+import { runOpenCodeJson } from '../../execution/opencode-runner.js';
+
+export interface AgentSdkOptions {
+  cwd?: string;
+  permissionMode?: string;
+  allowDangerouslySkipPermissions?: boolean;
+  systemPrompt?: { append?: string };
+  allowedTools?: string[];
+}
+
+export interface SDKUserMessage {
+  message?: { content?: unknown };
+}
+
+export interface SDKAssistantMessage {
+  message: { content: Array<Record<string, unknown>> };
+}
+
+export interface SDKMessage {
+  type: string;
+  uuid?: string;
+  subtype?: string;
+  session_id?: string;
+  tools?: string[];
+  cwd?: string;
+  event?: unknown;
+  message?: { content?: unknown };
+  usage?: Record<string, unknown>;
+  duration_ms?: number;
+  stop_reason?: string | null;
+  total_cost_usd?: number;
+}
 
 // ── Public types ─────────────────────────────────────────────────────
 
@@ -120,8 +145,8 @@ export interface ChatTurnMessage {
 }
 
 /**
- * Test-injectable Agent SDK runner. The default runner proxies to the
- * real `query()` from `@anthropic-ai/claude-agent-sdk`; tests pass a
+ * Test-injectable OpenCode runner. The default runner proxies to
+ * `opencode run --format json`; tests pass a
  * fake that returns a deterministic `AsyncIterable<SDKMessage>`.
  *
  * The return value is intentionally an `AsyncIterable<SDKMessage>` (a
@@ -137,18 +162,18 @@ export type AgentSdkRunner = (params: {
 /**
  * Parameters for {@link streamAgentTurn}. Kept deliberately narrow in
  * this sub-AC — only the fields needed to run a single non-buffered
- * turn against the Agent SDK. Persistence, identity loading, MCP
+ * turn against the OpenCode CLI. Persistence, identity loading, MCP
  * servers, budget context, and system preamble all land in later
  * sub-ACs and will extend this interface in a backward-compatible way.
  */
 export interface StreamAgentTurnParams {
-  /** Slug of the `.claude/agents/<slug>.md` subagent. Recorded for
+  /** Slug of the `.opencode/agent/<slug>.md` subagent. Recorded for
    *  observability — the SDK options block in this sub-AC is empty;
    *  later sub-ACs will translate this into `--agent` + MCP loading. */
   slug: string;
   /** Full thread replay (the latest user turn must be the last entry). */
   messages: ChatTurnMessage[];
-  /** Optional working directory for the spawned `claude` CLI. */
+  /** Optional working directory for the spawned `opencode` CLI. */
   cwd?: string;
   /** Abort signal — when fired the underlying Query is closed. */
   signal?: AbortSignal;
@@ -166,16 +191,16 @@ export interface StreamAgentTurnParams {
    * preamble is not re-sent on every prompt.
    *
    * When non-empty, the runner is invoked with
-   * `options.systemPrompt = { type: 'preset', preset: 'claude_code', append: <preamble> }`,
-   * which preserves the Claude Code default system prompt + the
-   * `agents` registry's per-subagent identity and merely **appends**
+   * `options.systemPrompt = { append: <preamble> }`, which prefixes
+   * the OpenCode prompt with the situational context while the selected
+   * OpenCode agent supplies the per-subagent identity.
    * the situational context. This keeps full tool parity intact (the
    * preset still wires Read / Bash / MCP) while giving the model the
    * same week-1 context the heartbeat already builds when it generates
    * weekly tasks for this agent.
    *
    * Empty string and `undefined` are treated identically — neither
-   * sets `systemPrompt`, so the SDK falls back to its default.
+   * sets `systemPrompt`, so the runner sends the prompt unchanged.
    */
   systemPromptAppend?: string;
 }
@@ -183,43 +208,91 @@ export interface StreamAgentTurnParams {
 // ── Implementation ───────────────────────────────────────────────────
 
 /**
- * Cached lazy-loaded default runner. The Agent SDK pulls in zod and the
- * MCP SDK at import time, so we defer the cost until the first chat
- * turn fires. Once loaded the runner is cached for the process
+ * Cached default runner. Once resolved, it is cached for the process
  * lifetime — there is no need to re-import on every turn.
  */
 let cachedDefaultRunner: AgentSdkRunner | null = null;
 
 /**
- * Resolve the default Agent SDK runner. Tests should NOT rely on this —
+ * Resolve the default OpenCode runner. Tests should NOT rely on this —
  * inject a `runQuery` instead. Production callers use this when they
  * omit `runQuery`.
  */
 export async function getDefaultAgentSdkRunner(): Promise<AgentSdkRunner> {
   if (cachedDefaultRunner) return cachedDefaultRunner;
-  const sdk = await import('@anthropic-ai/claude-agent-sdk');
-  cachedDefaultRunner = (params) => sdk.query(params);
+  cachedDefaultRunner = runOpenCodeQuery;
   return cachedDefaultRunner;
+}
+
+async function* runOpenCodeQuery(params: {
+  prompt: string | AsyncIterable<SDKUserMessage>;
+  options?: AgentSdkOptions;
+}): AsyncIterable<SDKMessage> {
+  const prompt = await stringifyPrompt(params.prompt);
+  const systemPromptAppend = params.options?.systemPrompt?.append;
+  const finalPrompt = systemPromptAppend
+    ? `${systemPromptAppend}\n\n${prompt}`
+    : prompt;
+  for await (const event of runOpenCodeJson(finalPrompt, {
+    cwd: params.options?.cwd,
+    dangerouslySkipPermissions: true,
+  })) {
+    yield normalizeOpenCodeMessage(event);
+  }
+}
+
+async function stringifyPrompt(prompt: string | AsyncIterable<SDKUserMessage>): Promise<string> {
+  if (typeof prompt === 'string') return prompt;
+  const parts: string[] = [];
+  for await (const message of prompt) {
+    const content = message?.message?.content;
+    if (typeof content === 'string') parts.push(content);
+    else if (Array.isArray(content)) {
+      for (const block of content) {
+        if (block && typeof block === 'object' && 'text' in block) {
+          parts.push(String((block as { text?: unknown }).text ?? ''));
+        }
+      }
+    }
+  }
+  return parts.join('\n\n');
+}
+
+function normalizeOpenCodeMessage(event: Record<string, unknown>): SDKMessage {
+  if (event.type === 'assistant' || event.type === 'system' || event.type === 'user' || event.type === 'result') {
+    return { ...event, type: event.type };
+  }
+  const text = event.text ?? event.content ?? event.message ?? event.result;
+  if (typeof text === 'string') return assistantTextMessage(text);
+  return { type: 'unknown', message: { content: [] } };
+}
+
+function assistantTextMessage(text: string): SDKMessage {
+  return {
+    type: 'assistant',
+    uuid: `opencode-${Date.now()}`,
+    message: { content: [{ type: 'text', text }] },
+  };
 }
 
 /**
  * Stream a single agent turn end-to-end as `ChatStreamEvent`s.
  *
- * Non-buffering invariant: every `SDKMessage` arriving from the Agent
- * SDK is translated and yielded **immediately**, in the same JS micro-
- * task tick the SDK delivered it on. The implementation is a direct
- * `for await` over the SDK's async iterator, with each branch yielding
+ * Non-buffering invariant: every `SDKMessage` arriving from the runner
+ * is translated and yielded **immediately**, in the same JS micro-
+ * task tick the runner delivered it on. The implementation is a direct
+ * `for await` over the runner's async iterator, with each branch yielding
  * zero or more `ChatStreamEvent`s synchronously. There is no
  * accumulator, no `Promise.all`, and no "collect then yield" pattern.
  *
  * Termination paths:
- *   - clean: SDK emits a `result` message → we yield `turn-complete`
+ *   - clean: runner emits a `result` message → we yield `turn-complete`
  *     and the generator returns.
  *   - abort: caller-provided `AbortSignal` fires → we break out of the
  *     iteration and the generator returns silently. The SSE transport
  *     in `server.ts` is responsible for emitting the terminal
  *     `stream-end` frame.
- *   - error: thrown error from the SDK iterator → we yield a
+ *   - error: thrown error from the runner iterator → we yield a
  *     `turn-error` event with the message and return. We never re-throw
  *     past the SSE boundary; once headers are flushed the client
  *     expects a stream, not an HTTP error.
@@ -230,14 +303,14 @@ export async function* streamAgentTurn(
   const runner: AgentSdkRunner =
     params.runQuery ?? (await getDefaultAgentSdkRunner());
 
-  // Compose the Agent SDK prompt. In this sub-AC we collapse the thread
+  // Compose the OpenCode prompt. In this sub-AC we collapse the thread
   // into the latest user turn; full multi-turn replay via
   // `streamInput`/`AsyncIterable<SDKUserMessage>` lands when the
   // chat-conversation store ships.
   const prompt = formatPromptFromMessages(params.messages);
 
   // Bail early if the caller already aborted before we started — saves
-  // an SDK round-trip on a no-op turn.
+  // an OpenCode round-trip on a no-op turn.
   if (params.signal?.aborted) return;
 
   const options: AgentSdkOptions = {};
@@ -245,7 +318,7 @@ export async function* streamAgentTurn(
 
   // Bypass tool permission prompts. The dashboard is a single-user
   // surface running against the user's own `.aweek/` directory, and the
-  // sibling heartbeat already invokes the Claude Code CLI with
+  // sibling heartbeat already invokes the OpenCode CLI with
   // `--dangerously-skip-permissions` (see `src/execution/cli-session.ts`)
   // — so gating the chat panel separately would just block `aweek exec`,
   // file reads, and edits with no human in the loop on the SSE stream
@@ -258,18 +331,12 @@ export async function* streamAgentTurn(
   // turn of each thread. The chat handler decides when to pass this
   // (first turn only — subsequent turns omit it so the preamble is
   // not re-sent on every prompt). When set, we use the preset+append
-  // form so the Claude Code default system prompt + the per-subagent
-  // identity loaded via `agents` stay intact and the preamble is
-  // simply appended.
+  // form so OpenCode receives the situational context before the user prompt.
   if (
     typeof params.systemPromptAppend === 'string' &&
     params.systemPromptAppend.length > 0
   ) {
-    options.systemPrompt = {
-      type: 'preset',
-      preset: 'claude_code',
-      append: params.systemPromptAppend,
-    };
+    options.systemPrompt = { append: params.systemPromptAppend };
   }
   // Future sub-ACs add: agents (subagent slug), mcpServers,
   // allowed_tools, can_use_tool, etc.
@@ -321,16 +388,16 @@ function* translateSdkMessage(
       if (message.subtype === 'init') {
         yield {
           type: 'agent-init',
-          sessionId: message.session_id,
-          tools: message.tools,
-          cwd: message.cwd,
+          sessionId: message.session_id ?? '',
+          tools: message.tools ?? [],
+          cwd: message.cwd ?? '',
         };
       }
       return;
     }
 
     case 'stream_event': {
-      // Partial assistant message — the Agent SDK forwards the raw
+      // Partial assistant message — the runner forwards the raw
       // `BetaRawMessageStreamEvent`. We surface text-deltas so the panel
       // renders tokens as they stream from the model.
       const evt = message.event;
@@ -339,11 +406,12 @@ function* translateSdkMessage(
         (evt as { type?: string }).type === 'content_block_delta' &&
         (evt as { delta?: { type?: string } }).delta?.type === 'text_delta'
       ) {
-        const deltaText = (evt as { delta: { text: string } }).delta.text;
+        const deltaText = (evt as { delta: { text?: string } }).delta.text;
+        if (deltaText === undefined) return;
         yield {
           type: 'text-delta',
           delta: deltaText,
-          messageUuid: message.uuid,
+          messageUuid: message.uuid ?? '',
         };
       }
       return;
@@ -355,14 +423,17 @@ function* translateSdkMessage(
       // final block list. Tool-use blocks within are surfaced
       // separately so the UI can render an inline tool-invocation card
       // before the result arrives.
-      const content = message.message.content;
+      const content = message.message?.content;
+      const blocks = Array.isArray(content)
+        ? (content as Array<Record<string, unknown>>)
+        : [];
       yield {
         type: 'assistant-message',
-        uuid: message.uuid,
-        content,
+        uuid: message.uuid ?? '',
+        content: blocks,
       };
-      if (Array.isArray(content)) {
-        for (const block of content) {
+      if (blocks.length > 0) {
+        for (const block of blocks) {
           if (block && (block as { type?: string }).type === 'tool_use') {
             const toolUse = block as {
               id: string;
@@ -374,7 +445,7 @@ function* translateSdkMessage(
               toolUseId: toolUse.id,
               name: toolUse.name,
               input: toolUse.input,
-              messageUuid: message.uuid,
+              messageUuid: message.uuid ?? '',
             };
           }
         }
@@ -383,8 +454,8 @@ function* translateSdkMessage(
     }
 
     case 'user': {
-      // User messages back from the SDK carry tool results during a
-      // tool-use cycle (the SDK echoes them so callers can transcribe
+      // User messages back from the runner carry tool results during a
+      // tool-use cycle (the runner echoes them so callers can transcribe
       // the full conversation). Forward them so the UI can mark the
       // tool-invocation card as complete.
       const messageContent = (
@@ -411,7 +482,7 @@ function* translateSdkMessage(
     }
 
     case 'result': {
-      // Terminal SDK message — carries the canonical token-usage
+      // Terminal runner message — carries the canonical token-usage
       // numbers we need to record against the agent's weekly budget. A
       // later sub-AC routes `usage` through `usage-store.recordTokens`
       // so chat and heartbeat draw from the same pool.
@@ -449,7 +520,7 @@ function* translateSdkMessage(
     }
 
     default:
-      // All other SDK message types (status, api_retry, hook_*,
+      // All other runner message types (status, api_retry, hook_*,
       // task_*, plugin_install, files_persisted, …) are observability
       // events the chat panel does not surface in this sub-AC.
       return;
@@ -457,7 +528,7 @@ function* translateSdkMessage(
 }
 
 /**
- * Collapse the chat thread into the prompt string for `query()`.
+ * Collapse the chat thread into the prompt string for OpenCode.
  *
  * Single-turn threads send the user message verbatim. Multi-turn threads
  * render a transcript with explicit role markers so the model has the
