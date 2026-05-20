@@ -1,28 +1,28 @@
 /**
- * Subagent discovery across the two Claude Code scopes.
+ * Subagent discovery across the two OpenCode scopes.
  *
- * Claude Code loads subagents from two directories:
+ * OpenCode loads subagents from two directories:
  *
- *   1. **Project-level** — `<projectDir>/.claude/agents/<slug>.md`. Checked in
+ *   1. **Project-level** — `<projectDir>/.opencode/agent/<slug>.md`. Checked in
  *      to the repo, shared by everyone who clones it.
- *   2. **User-level** — `~/.claude/agents/<slug>.md`. Personal to the logged-in
+ *   2. **User-level** — `~/.opencode/agent/<slug>.md`. Personal to the logged-in
  *      developer; lives in their home directory and is never checked in.
  *
  * The `/aweek:hire` wizard needs to see BOTH scopes when it asks the user
  * "which existing subagent do you want to wrap?" — a developer who already
- * maintains a personal `~/.claude/agents/researcher.md` should be able to hire
+ * maintains a personal `~/.opencode/agent/researcher.md` should be able to hire
  * that researcher into aweek without re-typing the identity.
  *
  * This module is the single place that knows how to do that scan and how to
  * merge the two scopes into one deduplicated list. Design rules:
  *
- *   - **Project wins on collision.** If both `<project>/.claude/agents/foo.md`
- *     and `~/.claude/agents/foo.md` exist, the project-level file is returned
- *     (Claude Code itself resolves subagent names in project-over-user order,
+ *   - **Project wins on collision.** If both `<project>/.opencode/agent/foo.md`
+ *     and `~/.opencode/agent/foo.md` exist, the project-level file is returned
+ *     (OpenCode itself resolves subagent names in project-over-user order,
  *     so we surface whichever one the heartbeat will actually invoke).
  *   - **Write-scope is project-only.** Discovery reads user-level files but
  *     never writes or deletes them — per the refactor constraint, aweek only
- *     mutates `<projectDir>/.claude/agents/`. Hiring a user-level subagent
+ *     mutates `<projectDir>/.opencode/agent/`. Hiring a user-level subagent
  *     creates an aweek JSON under `.aweek/agents/<slug>.json` and leaves the
  *     user-level .md untouched.
  *   - **Plugin subagents stay hidden.** The v1 constraint excludes
@@ -33,8 +33,8 @@
  *     authority on hire status, not the .md.
  *
  * Entry-point exports:
- *   - {@link resolveUserSubagentsDir} — absolute path to `~/.claude/agents`.
- *   - {@link userSubagentFilePath} — absolute path to `~/.claude/agents/<slug>.md`.
+ *   - {@link resolveUserSubagentsDir} — absolute path to `~/.opencode/agent`.
+ *   - {@link userSubagentFilePath} — absolute path to `~/.opencode/agent/<slug>.md`.
  *   - {@link listUserSubagentSlugs} — sorted, validated slugs under the user
  *     scope (empty array if the dir does not exist).
  *   - {@link discoverSubagents} — the merged view consumed by the hire
@@ -63,7 +63,7 @@ export const USER_SUBAGENT_SCOPE = 'user' as const;
 export const PROJECT_SUBAGENT_SCOPE = 'project' as const;
 
 /**
- * The two scopes Claude Code loads subagents from.
+ * The two scopes OpenCode loads subagents from.
  */
 export type SubagentScope =
   | typeof USER_SUBAGENT_SCOPE
@@ -84,7 +84,7 @@ export interface UserHomeOptions {
  * field semantics.
  */
 export interface DiscoverSubagentsOptions extends UserHomeOptions {
-  /** Project root override (for `.claude/agents/`). */
+  /** Project root override (for `.opencode/agent/`). */
   projectDir?: string;
   /** aweek data directory override (for `.aweek/agents/*.json`). */
   dataDir?: string;
@@ -118,16 +118,16 @@ export interface DiscoveredSubagent {
 
 /**
  * Resolve the absolute path to the user-level subagent directory
- * (`~/.claude/agents`).
+ * (`~/.config/opencode/agent`).
  *
  * @param opts - Optional `userHome` override (test hook).
- * @returns Absolute path to `<userHome>/.claude/agents`.
+ * @returns Absolute path to `<userHome>/.config/opencode/agent`.
  */
 export function resolveUserSubagentsDir(
   { userHome }: UserHomeOptions = {},
 ): string {
   const base = userHome || homedir();
-  return resolve(base, SUBAGENTS_DIR_RELATIVE);
+  return resolve(base, '.config', 'opencode', 'agent');
 }
 
 /**
@@ -172,7 +172,7 @@ async function scanSubagentSlugsIn(dir: string): Promise<string[]> {
 
 /**
  * List every well-formed subagent slug under the user-level
- * `~/.claude/agents/` directory.
+ * `~/.opencode/agent/` directory.
  *
  * Matches the project-level scanner's contract (`listProjectSubagentSlugs` in
  * `hire-route.js`) so the two can be composed without surprises: sorted
@@ -194,7 +194,7 @@ export async function listUserSubagentSlugs(
  * exists). Callers can then filter on scope or hire status as needed.
  *
  * Deduplication rule: if a slug exists in both scopes, the project-level
- * entry wins. Claude Code itself resolves `--agent SLUG` in project-over-user
+ * entry wins. OpenCode itself resolves `--agent SLUG` in project-over-user
  * order, so the heartbeat would invoke the project file anyway — surfacing
  * the user-level copy would be misleading.
  *
@@ -225,7 +225,7 @@ export async function discoverSubagents({
   const hiredIds = new Set<string>(hired.map((c) => c.id));
 
   // Seed with user-scope entries first, then overwrite with project-scope on
-  // collision — project wins because that is the scope Claude Code itself
+  // collision — project wins because that is the scope OpenCode itself
   // resolves to when both are present.
   const bySlug = new Map<string, DiscoveredSubagent>();
   for (const slug of userSlugs) {

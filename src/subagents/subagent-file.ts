@@ -1,8 +1,8 @@
 /**
- * Subagent file primitives for the aweek ↔ Claude Code 1-to-1 wrapper refactor.
+ * Agent file primitives for the aweek ↔ OpenCode 1-to-1 wrapper refactor.
  *
- * Each aweek agent is a thin scheduling wrapper around a Claude Code subagent
- * defined in a project-level file at `.claude/agents/SLUG.md`. That file is
+ * Each aweek agent is a thin scheduling wrapper around an OpenCode agent
+ * defined in a project-level file at `.opencode/agent/SLUG.md`. That file is
  * the single source of truth for identity (name, description), system prompt,
  * model, tool allowlist, skills, and MCP server bindings. The aweek JSON
  * stored alongside owns only the scheduling concerns — goals, monthly and
@@ -11,12 +11,12 @@
  * This module is the one place in the codebase that knows how to:
  *
  *   - resolve the project-level subagent directory (never the user-level
- *     `~/.claude/agents/` — per project constraint, we only ever write into
- *     the current project's `.claude/agents/`),
+ *     `~/.config/opencode/agent/` — per project constraint, we only ever write into
+ *     the current project's `.opencode/agent/`),
  *   - validate a subagent slug (it doubles as the filesystem basename and as
  *     the aweek agent id, so it has to be filesystem-safe),
- *   - render the minimal frontmatter that Claude Code expects (`name` plus
- *     `description`) followed by the system-prompt body,
+ *   - render the minimal frontmatter that OpenCode expects (`description` plus
+ *     `mode: subagent`) followed by the prompt body,
  *   - write a brand-new subagent file without ever clobbering an existing
  *     one (the "create-new" path refuses on collision and the wizard then
  *     pivots to "adopt-existing").
@@ -35,10 +35,10 @@ import { SUBAGENT_SLUG_PATTERN } from '../schemas/agent.schema.js';
  * Relative path to the project-level subagent directory.
  *
  * All writes and reads happen under this directory. User-level
- * `~/.claude/agents/` is intentionally out of scope: aweek must never write
+ * `~/.config/opencode/agent/` is intentionally out of scope: aweek must never write
  * to the user-level directory so per-project configuration stays per-project.
  */
-export const SUBAGENTS_DIR_RELATIVE: string = join('.claude', 'agents');
+export const SUBAGENTS_DIR_RELATIVE: string = join('.opencode', 'agent');
 
 const SLUG_REGEX = new RegExp(SUBAGENT_SLUG_PATTERN);
 
@@ -155,7 +155,7 @@ export interface ResolveSubagentFileResult {
  *   callers that already know the working directory). When omitted, falls
  *   back to `process.cwd()` — evaluated on every call so tests that
  *   `process.chdir()` around see the fresh value.
- * @returns Absolute path to `<projectDir>/.claude/agents`.
+ * @returns Absolute path to `<projectDir>/.opencode/agent`.
  */
 export function resolveSubagentsDir(projectDir?: string): string {
   const base = projectDir || process.cwd();
@@ -175,7 +175,7 @@ export function subagentFilePath(slug: string, projectDir?: string): string {
 /**
  * Check whether a subagent slug is well-formed.
  *
- * The slug doubles as the filesystem basename of `.claude/agents/SLUG.md`
+ * The slug doubles as the filesystem basename of `.opencode/agent/SLUG.md`
  * AND as the aweek agent id, so it must match `SUBAGENT_SLUG_PATTERN` —
  * lowercase alphanumeric with single hyphens, no leading/trailing hyphen,
  * no consecutive hyphens.
@@ -220,7 +220,7 @@ export function slugifyName(name: unknown): string {
 /**
  * Validate a short description string (frontmatter value, not a schema field).
  *
- * The Claude Code subagent spec requires a non-empty `description`. We keep
+ * The OpenCode agent spec requires a non-empty `description`. We keep
  * it on a single line so the emitted YAML stays trivially parseable — the
  * wizard asks for a brief one-sentence summary.
  */
@@ -272,15 +272,15 @@ function yamlQuoteIfNeeded(value: unknown): string {
 }
 
 /**
- * Build the minimal Claude Code subagent markdown document.
+ * Build the minimal OpenCode agent markdown document.
  *
- * Frontmatter carries only the two fields the Claude Code loader actually
- * needs to address the subagent — `name` and `description`. Optional fields
- * (`model`, `allowed-tools`, `skills`, `mcp-servers`) are intentionally
- * omitted so the emitted file is the absolute minimum. Users who want to
- * override any of those open the `.md` file and hand-edit it; the aweek
- * wizard deliberately does not prompt for them (per the
- * `minimal_new_code_surface` and 3-fields-only constraints).
+ * Frontmatter carries the fields the OpenCode loader needs for a file-based
+ * subagent — `description` and `mode: subagent`. Optional fields (`model`,
+ * `permission`, `tools`, skills, MCP servers) are intentionally omitted so the
+ * emitted file is the absolute minimum. Users who want to override any of
+ * those open the `.md` file and hand-edit it; the aweek wizard deliberately
+ * does not prompt for them (per the minimal surface and 3-fields-only
+ * constraints).
  *
  * The system prompt is written verbatim into the body. The function
  * guarantees exactly one trailing newline so subsequent appends are clean.
@@ -295,8 +295,8 @@ export function buildSubagentMarkdown({
     .replace(/\s+$/, '');
   return [
     '---',
-    `name: ${name}`,
     `description: ${yamlQuoteIfNeeded(description)}`,
+    'mode: subagent',
     '---',
     '',
     body,
@@ -324,10 +324,10 @@ export async function subagentFileExists(
 
 /**
  * Build the absolute path to a user-level subagent .md file
- * (`~/.claude/agents/<slug>.md`).
+ * (`~/.config/opencode/agent/<slug>.md`).
  *
  * aweek NEVER writes to this location (per the non-destructive-defaults
- * constraint), but at heartbeat time we must honour Claude Code's resolution
+ * constraint), but at heartbeat time we must honour OpenCode's resolution
  * order: a subagent is considered installed if EITHER the project-level file
  * or the user-level file exists. This helper centralises the user-level path
  * resolution so tests can stub `home` without monkey-patching `os.homedir`.
@@ -338,14 +338,14 @@ export async function subagentFileExists(
  */
 export function userSubagentFilePath(slug: string, home?: string): string {
   const base = home || homedir();
-  return join(base, '.claude', 'agents', `${slug}.md`);
+  return join(base, '.config', 'opencode', 'agent', `${slug}.md`);
 }
 
 /**
  * Check whether a subagent .md file exists at EITHER the project level
- * (`.claude/agents/<slug>.md`) or the user level (`~/.claude/agents/<slug>.md`).
+ * (`.opencode/agent/<slug>.md`) or the user level (`~/.config/opencode/agent/<slug>.md`).
  *
- * This is the authoritative "is this subagent resolvable by Claude Code?"
+ * This is the authoritative "is this subagent resolvable by OpenCode?"
  * check. The heartbeat uses it before spawning a session — if neither file
  * exists, the agent is auto-paused with `pausedReason: 'subagent_missing'`
  * instead of being spawned into a crash-loop.
@@ -501,7 +501,7 @@ export async function readSubagentIdentity(
     const body = parseSubagentBody(content);
     return {
       missing: false,
-      name: parsed.name,
+      name: parsed.name || slug,
       description: parsed.description,
       body,
       path,
@@ -527,12 +527,12 @@ export async function readSubagentIdentity(
  *   - Refuses to overwrite an existing file (returns `success: false` so the
  *     caller can route the user into the adopt-existing path). The file on
  *     disk is never touched in this case.
- *   - Creates `.claude/agents/` recursively if it does not exist yet —
+ *   - Creates `.opencode/agent/` recursively if it does not exist yet —
  *     matches the behaviour of the existing aweek storage helpers, which
  *     tolerate a fresh install.
  *   - Writes ONLY to the project directory. `projectDir` defaults to
  *     `process.cwd()`; the function never resolves to the user-level
- *     `~/.claude/agents/`.
+ *     `~/.config/opencode/agent/`.
  *
  * The returned `content` is the exact bytes written — useful in tests and
  * summary output so callers don't need to re-read the file.

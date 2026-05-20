@@ -55,7 +55,7 @@ import { WeeklyPlanStore } from '../storage/weekly-plan-store.js';
  * Default project-level subagents directory.
  */
 function getDefaultSubagentsDir(): string {
-  return join(process.cwd(), '.claude', 'agents');
+  return join(process.cwd(), '.opencode', 'agent');
 }
 
 // ---------------------------------------------------------------------------

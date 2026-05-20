@@ -4,8 +4,8 @@
  * Before the wizard asks the user for anything it needs to decide between two
  * branches:
  *
- *   1. **Pick existing** — the project already has one or more Claude Code
- *      subagent files under `.claude/agents/<slug>.md` that are not yet
+ *   1. **Pick existing** — the project already has one or more OpenCode
+ *      subagent files under `.opencode/agent/<slug>.md` that are not yet
  *      wrapped by an aweek scheduling JSON. The wizard should surface those
  *      to the user so they can adopt one without re-typing identity data.
  *
@@ -26,7 +26,7 @@
  *   - `PLUGIN_SUBAGENT_PREFIXES` — slug prefixes we deliberately hide from
  *     hireable listings (plugin-supplied subagents are excluded from v1).
  *   - `isPluginSubagent(slug)` — predicate used by the listing helpers.
- *   - `listProjectSubagentSlugs({projectDir})` — every `.claude/agents/*.md`
+ *   - `listProjectSubagentSlugs({projectDir})` — every `.opencode/agent/*.md`
  *     with a well-formed slug, regardless of hire status.
  *   - `listUnhiredSubagents({projectDir, dataDir, agentStore})` — project
  *     subagents minus plugin namespaces minus already-hired slugs.
@@ -40,10 +40,10 @@ import type { AgentStore } from '../storage/agent-store.js';
 /**
  * Slug prefixes that belong to plugin-supplied subagents.
  *
- * Per the refactor constraint ("Plugin subagents (oh-my-claudecode, geo) are
+ * Per the refactor constraint ("Plugin subagents (oh-my-openagent, gstack) are
  * excluded from hireable lists in v1") these never appear in the wizard's
  * pick-existing list even if a project happens to have a file with a
- * matching prefix under `.claude/agents/`. Users who really want to wrap a
+ * matching prefix under `.opencode/agent/`. Users who really want to wrap a
  * plugin subagent can rename it by hand and re-run the wizard.
  *
  * A prefix matches when the slug equals the prefix exactly, or the slug
@@ -51,8 +51,8 @@ import type { AgentStore } from '../storage/agent-store.js';
  * false positives on unrelated slugs like `my-geo-notes`.
  */
 export const PLUGIN_SUBAGENT_PREFIXES: readonly string[] = Object.freeze([
-  'oh-my-claudecode',
-  'geo',
+  'oh-my-openagent',
+  'gstack',
 ]);
 
 /**
@@ -78,7 +78,7 @@ export interface ListProjectSubagentSlugsOptions {
 
 /**
  * List every well-formed subagent slug currently on disk under the
- * project-level `.claude/agents/` directory.
+ * project-level `.opencode/agent/` directory.
  *
  * - Only `.md` files are considered; directories and other extensions are
  *   ignored.
@@ -127,7 +127,7 @@ export interface ListUnhiredSubagentsOptions {
  * List subagents that exist on disk but have not yet been wrapped by an
  * aweek scheduling JSON (i.e. are "unhired").
  *
- * Unhired = present under `.claude/agents/<slug>.md` AND not present under
+ * Unhired = present under `.opencode/agent/<slug>.md` AND not present under
  * `.aweek/agents/<slug>.json`. Plugin-namespaced slugs are filtered out per
  * the v1 constraint.
  *
@@ -170,7 +170,7 @@ export interface HireRouteDecision {
  *   - `route === 'create-new'` → skip the branching prompt and jump straight
  *     to the three-field create-new capture. The `forcedCreateNew` flag is
  *     surfaced so the markdown can explain *why* the pick-existing option is
- *     not being offered ("No unhired subagents found in .claude/agents/").
+ *     not being offered ("No unhired subagents found in .opencode/agent/").
  *
  * This keeps the UX obvious: users never see a two-option prompt where one
  * option is impossible to fulfil.
