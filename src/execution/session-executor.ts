@@ -2,7 +2,7 @@
  * Session Executor — integrates CLI session launching with automatic token usage tracking.
  *
  * This module wraps the raw `launchSession` function to automatically:
- *   1. Launch a Claude Code CLI session for a given agent + task
+ *   1. Launch a OpenCode CLI session for a given agent + task
  *   2. Parse token usage from the session's JSON output
  *   3. Create a structured usage record
  *   4. Persist the usage record via UsageStore
@@ -15,8 +15,8 @@
  * - File source of truth: usage records are persisted to disk via UsageStore
  *
  * Identity contract: callers pass a `subagentRef` (slug) — NOT an identity
- * object. Identity is owned by `.claude/agents/<slug>.md` and resolved by
- * the Claude Code CLI at invocation time via `--agent <slug>`.
+ * object. Identity is owned by `.opencode/agent/<slug>.md` and resolved by
+ * the OpenCode CLI at invocation time via `--agent <slug>`.
  */
 
 import { mkdir } from 'node:fs/promises';
@@ -395,8 +395,8 @@ export function weekFromPlanWeek(planWeek: unknown): string | undefined {
  * that the locked session runner can call as its `executeFn`.
  *
  * Each agent config is expected to expose its `subagentRef` (the 1-to-1
- * slug of its backing `.claude/agents/<slug>.md` file). Identity fields
- * (name, role, system prompt) are deliberately ignored — the Claude Code
+ * slug of its backing `.opencode/agent/<slug>.md` file). Identity fields
+ * (name, role, system prompt) are deliberately ignored — the OpenCode
  * CLI resolves them from the subagent file at invocation time.
  */
 export function createTrackedExecutor(

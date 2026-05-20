@@ -1,11 +1,11 @@
 /**
  * Tests for CLI Session Launcher — src/execution/cli-session.ts
  *
- * The launcher is a thin 1-to-1 wrapper around a Claude Code subagent:
- *   claude --print --agent <slug> --append-system-prompt <runtime> <task>
+ * The launcher is a thin 1-to-1 wrapper around a OpenCode subagent:
+ *   opencode run --format json --agent <slug> --append-system-prompt <runtime> <task>
  *
  * These tests exercise the post-refactor API where identity is owned by
- * the `.claude/agents/<slug>.md` file and never appears in argv. The old
+ * the `.opencode/agent/<slug>.md` file and never appears in argv. The old
  * `buildSystemPrompt(identity)` helper was intentionally removed.
  */
 import { describe, it } from 'node:test';
@@ -277,15 +277,16 @@ describe('buildTaskPrompt', () => {
 // buildCliArgs
 // ===========================================================================
 describe('buildCliArgs', () => {
-  it('builds base CLI args with --print, --output-format stream-json --verbose, --agent REF, --append-system-prompt', () => {
+  it('builds base OpenCode CLI args with run, --format json, and --agent REF', () => {
     const args = buildCliArgs(SUBAGENT_REF, makeTask());
 
-    assert.ok(args.includes('--print'));
-    assert.ok(args.includes('--output-format'));
-    assert.ok(args.includes('stream-json'));
-    assert.ok(args.includes('--verbose'));
+    assert.equal(args[0], 'run');
+    const formatIdx = args.indexOf('--format');
+    assert.ok(formatIdx >= 0);
+    assert.equal(args[formatIdx + 1], 'json');
     assert.ok(args.includes('--agent'));
-    assert.ok(args.includes('--append-system-prompt'));
+    assert.ok(!args.includes('--print'));
+    assert.ok(!args.includes('--append-system-prompt'));
   });
 
   it('NEVER includes --system-prompt (identity lives in the subagent .md)', () => {
@@ -300,14 +301,12 @@ describe('buildCliArgs', () => {
     assert.equal(args[idx + 1], 'marketer');
   });
 
-  it('passes the runtime-context as the --append-system-prompt value', () => {
+  it('prepends the runtime-context to the positional OpenCode prompt', () => {
     const args = buildCliArgs(SUBAGENT_REF, makeTask({ objectiveId: 'obj-1', week: '2026-W16' }));
-    const idx = args.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0);
-    const runtime = args[idx + 1];
-    assert.ok(runtime.includes('## aweek Runtime Context'));
-    assert.ok(runtime.includes('Objective ID: obj-1'));
-    assert.ok(runtime.includes('Week: 2026-W16'));
+    const prompt = args[args.length - 1];
+    assert.ok(prompt.includes('## aweek Runtime Context'));
+    assert.ok(prompt.includes('Objective ID: obj-1'));
+    assert.ok(prompt.includes('Week: 2026-W16'));
   });
 
   it('user prompt is the last argument', () => {
@@ -319,14 +318,11 @@ describe('buildCliArgs', () => {
     assert.ok(lastArg.includes(task.prompt));
   });
 
-  it('--agent comes before --append-system-prompt which comes before the positional task', () => {
+  it('--agent comes before the positional OpenCode prompt', () => {
     const args = buildCliArgs(SUBAGENT_REF, makeTask());
     const agentIdx = args.indexOf('--agent');
-    const appendIdx = args.indexOf('--append-system-prompt');
-    assert.ok(agentIdx >= 0 && appendIdx >= 0);
-    assert.ok(agentIdx < appendIdx);
-    // The final positional (task) is strictly after both flags+values.
-    assert.ok(appendIdx + 1 < args.length - 1);
+    assert.ok(agentIdx >= 0);
+    assert.ok(agentIdx + 1 < args.length - 1);
   });
 
   it('includes --model when specified', () => {
@@ -336,9 +332,11 @@ describe('buildCliArgs', () => {
     assert.equal(args[idx + 1], 'opus');
   });
 
-  it('always includes --verbose (required by stream-json under --print)', () => {
+  it('does not include Claude stream-json flags', () => {
     const args = buildCliArgs(SUBAGENT_REF, makeTask());
-    assert.ok(args.includes('--verbose'));
+    assert.ok(!args.includes('--verbose'));
+    assert.ok(!args.includes('--output-format'));
+    assert.ok(!args.includes('stream-json'));
   });
 
   it('includes --dangerously-skip-permissions when specified', () => {
@@ -401,25 +399,26 @@ describe('launchSession', () => {
 
     await launchSession('agent-test', SUBAGENT_REF, makeTask(), {
       spawnFn: mockSpawn,
-      cli: '/usr/local/bin/claude',
+      cli: '/usr/local/bin/opencode',
     });
 
     const call = mockSpawn.lastCall();
     assert.ok(call);
-    assert.equal(call.cmd, '/usr/local/bin/claude');
-    assert.ok(call.args.includes('--print'));
+    assert.equal(call.cmd, '/usr/local/bin/opencode');
+    assert.equal(call.args[0], 'run');
     assert.ok(call.args.includes('--agent'));
-    assert.ok(call.args.includes('--append-system-prompt'));
+    assert.ok(call.args.includes('--format'));
+    assert.ok(!call.args.includes('--append-system-prompt'));
     // Legacy flag must not appear.
     assert.ok(!call.args.includes('--system-prompt'));
   });
 
-  it('defaults CLI to "claude"', async () => {
+  it('defaults CLI to "opencode"', async () => {
     const mockSpawn = createMockSpawn();
     await launchSession('agent-test', SUBAGENT_REF, makeTask(), { spawnFn: mockSpawn });
     const call = mockSpawn.lastCall();
     assert.ok(call);
-    assert.equal(call.cmd, 'claude');
+    assert.equal(call.cmd, 'opencode');
   });
 
   it('passes cwd to spawn when specified', async () => {
@@ -760,14 +759,14 @@ describe('parseTokenUsage', () => {
 // buildProjectClaudeCliArgs (Slack execution surface)
 // ===========================================================================
 describe('buildProjectClaudeCliArgs', () => {
-  it('emits the fixed Slack-mode flags by default', () => {
+  it('emits the fixed Slack-mode OpenCode flags by default', () => {
     const args = buildProjectClaudeCliArgs();
-    assert.ok(args.includes('--print'));
-    const ofIdx = args.indexOf('--output-format');
-    assert.ok(ofIdx >= 0);
-    assert.equal(args[ofIdx + 1], 'stream-json');
-    assert.ok(args.includes('--verbose'));
+    assert.equal(args[0], 'run');
+    const fmtIdx = args.indexOf('--format');
+    assert.ok(fmtIdx >= 0);
+    assert.equal(args[fmtIdx + 1], 'json');
     assert.ok(args.includes('--dangerously-skip-permissions'));
+    assert.ok(!args.includes('--print'));
   });
 
   it('NEVER includes --agent (project-level Claude in v1)', () => {
@@ -779,35 +778,33 @@ describe('buildProjectClaudeCliArgs', () => {
     assert.ok(!args.includes('--agent'));
   });
 
-  it('appends --resume <id> when resumeSessionId is set', () => {
+  it('appends --session <id> when resumeSessionId is set', () => {
     const args = buildProjectClaudeCliArgs({ resumeSessionId: 'sess-abc' });
-    const idx = args.indexOf('--resume');
-    assert.ok(idx >= 0, 'expected --resume in argv');
+    const idx = args.indexOf('--session');
+    assert.ok(idx >= 0, 'expected --session in argv');
     assert.equal(args[idx + 1], 'sess-abc');
   });
 
-  it('omits --resume when resumeSessionId is undefined', () => {
+  it('omits --session when resumeSessionId is undefined', () => {
     const args = buildProjectClaudeCliArgs();
-    assert.ok(!args.includes('--resume'));
+    assert.ok(!args.includes('--session'));
   });
 
-  it('omits --resume when resumeSessionId is the empty string', () => {
+  it('omits --session when resumeSessionId is the empty string', () => {
     // Empty string must be treated identically to undefined — passing
-    // `--resume ""` to the CLI is a hard error and an empty string is
+    // `--session ""` to the CLI is a hard error and an empty string is
     // a common "no session yet" sentinel.
     const args = buildProjectClaudeCliArgs({ resumeSessionId: '' });
-    assert.ok(!args.includes('--resume'));
+    assert.ok(!args.includes('--session'));
   });
 
-  it('appends --append-system-prompt <banner> when set', () => {
+  it('does not add a banner argv flag when systemPromptAppend is set', () => {
     const banner = 'You are running in Slack-mode (conversational chat).';
     const args = buildProjectClaudeCliArgs({ systemPromptAppend: banner });
-    const idx = args.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0);
-    assert.equal(args[idx + 1], banner);
+    assert.ok(!args.includes('--append-system-prompt'));
   });
 
-  it('omits --append-system-prompt when systemPromptAppend is empty', () => {
+  it('does not add a banner-only flag when systemPromptAppend is empty', () => {
     const args = buildProjectClaudeCliArgs({ systemPromptAppend: '' });
     assert.ok(!args.includes('--append-system-prompt'));
   });
@@ -954,13 +951,13 @@ describe('spawnProjectClaudeSession', () => {
 
     const call = mockSpawn.lastCall();
     assert.ok(call);
-    assert.equal(call.cmd, 'claude');
+    assert.equal(call.cmd, 'opencode');
     assert.equal(call.opts.cwd, '/work/project');
-    assert.deepEqual(call.opts.stdio, ['pipe', 'pipe', 'pipe']);
-    assert.ok(call.args.includes('--print'));
-    assert.ok(call.args.includes('--output-format'));
-    assert.ok(call.args.includes('stream-json'));
-    assert.ok(call.args.includes('--verbose'));
+    assert.deepEqual(call.opts.stdio, ['ignore', 'pipe', 'pipe']);
+    assert.equal(call.args[0], 'run');
+    const fmtIdx = call.args.indexOf('--format');
+    assert.ok(fmtIdx >= 0);
+    assert.equal(call.args[fmtIdx + 1], 'json');
     assert.ok(call.args.includes('--dangerously-skip-permissions'));
     assert.ok(!call.args.includes('--agent'));
     assert.deepEqual(result.cliArgs, call.args);
@@ -973,15 +970,15 @@ describe('spawnProjectClaudeSession', () => {
     await spawnProjectClaudeSession({
       cwd: '/x',
       prompt: 'p',
-      cli: '/usr/local/bin/claude',
+      cli: '/usr/local/bin/opencode',
       spawnFn: mockSpawn,
     });
     const call = mockSpawn.lastCall();
     assert.ok(call);
-    assert.equal(call.cmd, '/usr/local/bin/claude');
+    assert.equal(call.cmd, '/usr/local/bin/opencode');
   });
 
-  it('appends --resume <id> when resumeSessionId is set', async () => {
+  it('appends --session <id> when resumeSessionId is set', async () => {
     const mockSpawn = createProjectClaudeMockSpawn();
     await spawnProjectClaudeSession({
       cwd: '/x',
@@ -991,12 +988,12 @@ describe('spawnProjectClaudeSession', () => {
     });
     const call = mockSpawn.lastCall();
     assert.ok(call);
-    const idx = call.args.indexOf('--resume');
+    const idx = call.args.indexOf('--session');
     assert.ok(idx >= 0);
     assert.equal(call.args[idx + 1], 'sess-42');
   });
 
-  it('appends --append-system-prompt <banner> when set', async () => {
+  it('prepends the banner to the positional prompt when set', async () => {
     const mockSpawn = createProjectClaudeMockSpawn();
     const banner = 'Slack-mode banner';
     await spawnProjectClaudeSession({
@@ -1007,9 +1004,8 @@ describe('spawnProjectClaudeSession', () => {
     });
     const call = mockSpawn.lastCall();
     assert.ok(call);
-    const idx = call.args.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0);
-    assert.equal(call.args[idx + 1], banner);
+    assert.ok(!call.args.includes('--append-system-prompt'));
+    assert.equal(call.args[call.args.length - 1], `${banner}\n\np`);
   });
 
   it('passes additional env variables', async () => {
@@ -1025,31 +1021,29 @@ describe('spawnProjectClaudeSession', () => {
     assert.equal(call.opts.env?.SLACK_THREAD_KEY, 'slack:C1:T2');
   });
 
-  // ---- stdin prompt piping -------------------------------------------
-  it('pipes the prompt to stdin and ends stdin', async () => {
+  // ---- positional prompt ---------------------------------------------
+  it('passes the prompt as the final positional OpenCode argument', async () => {
     const mockSpawn = createProjectClaudeMockSpawn({ exitCode: 0 });
     await spawnProjectClaudeSession({
       cwd: '/x',
-      prompt: 'Hello, project Claude — multi-line\nprompt with "quotes".',
+      prompt: `Hello, project OpenCode — multi-line\nprompt with "quotes".`,
       spawnFn: mockSpawn,
     });
-    const child = mockSpawn.lastChild();
-    assert.ok(child);
-    assert.equal(child.stdin.writes.join(''), 'Hello, project Claude — multi-line\nprompt with "quotes".');
-    assert.equal(child.stdin.ended, true);
+    const call = mockSpawn.lastCall();
+    assert.ok(call);
+    assert.equal(call.args[call.args.length - 1], `Hello, project OpenCode — multi-line\nprompt with "quotes".`);
   });
 
-  it('accepts an empty-string prompt (still ends stdin)', async () => {
+  it('accepts an empty-string prompt as the final positional argument', async () => {
     const mockSpawn = createProjectClaudeMockSpawn({ exitCode: 0 });
     await spawnProjectClaudeSession({
       cwd: '/x',
       prompt: '',
       spawnFn: mockSpawn,
     });
-    const child = mockSpawn.lastChild();
-    assert.ok(child);
-    assert.equal(child.stdin.writes.join(''), '');
-    assert.equal(child.stdin.ended, true);
+    const call = mockSpawn.lastCall();
+    assert.ok(call);
+    assert.equal(call.args[call.args.length - 1], '');
   });
 
   // ---- stdout line streaming -----------------------------------------
@@ -1222,7 +1216,7 @@ describe('spawnProjectClaudeSession', () => {
 });
 
 // ===========================================================================
-// Sub-AC 5: --append-system-prompt flag wiring (banner end-to-end)
+// Sub-AC 5: Slack banner prompt wiring (banner end-to-end)
 // ===========================================================================
 //
 // The seed contract requires Slack-driven runs to inject a Slack-mode
@@ -1236,181 +1230,80 @@ describe('spawnProjectClaudeSession', () => {
 // unset?" assertions live in the buildProjectClaudeCliArgs and
 // spawnProjectClaudeSession describes above; this block is the
 // integration-style end-to-end wiring contract.
-describe('Sub-AC 5: --append-system-prompt flag wiring (banner end-to-end)', () => {
-  // Re-import locally so the dynamic import lives next to the
-  // assertions that depend on it; keeps the contract self-contained
-  // to this block rather than threading a top-of-file import that
-  // would suggest broader coupling.
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const slackBridgeModule = '../serve/slack-bridge.js';
-
-  it('the SLACK_SYSTEM_PROMPT_BANNER from slack-bridge flows through buildProjectClaudeCliArgs verbatim', async () => {
-    const { SLACK_SYSTEM_PROMPT_BANNER } = await import(slackBridgeModule);
+describe('Sub-AC 5: Slack banner prompt wiring (banner end-to-end)', () => {
+  it('buildProjectClaudeCliArgs never emits a Claude append-system-prompt flag', async () => {
+    const { SLACK_SYSTEM_PROMPT_BANNER } = await import('../serve/slack-bridge.js');
     const args = buildProjectClaudeCliArgs({
       systemPromptAppend: SLACK_SYSTEM_PROMPT_BANNER,
     });
-    const idx = args.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0, '--append-system-prompt must appear in argv');
-    assert.strictEqual(
-      args[idx + 1],
-      SLACK_SYSTEM_PROMPT_BANNER,
-      'the constant flows through verbatim, no re-quoting / re-wrapping',
-    );
+    assert.ok(!args.includes('--append-system-prompt'));
   });
 
-  it('emits exactly ONE --append-system-prompt pair (no duplication)', () => {
-    const banner = 'banner-x';
-    const args = buildProjectClaudeCliArgs({ systemPromptAppend: banner });
-    const occurrences = args.filter((a) => a === '--append-system-prompt');
-    assert.equal(
-      occurrences.length,
-      1,
-      `--append-system-prompt must appear exactly once, got ${occurrences.length}`,
-    );
-  });
-
-  it('preserves multi-line banners verbatim (no line splitting)', () => {
-    const banner = 'line one\nline two\nline three with "quotes" and a tab\there';
-    const args = buildProjectClaudeCliArgs({ systemPromptAppend: banner });
-    const idx = args.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0);
-    assert.strictEqual(
-      args[idx + 1],
-      banner,
-      'multi-line banner must reach argv as a single string with all whitespace intact',
-    );
-  });
-
-  it('preserves shell-metachar banners verbatim (no escaping)', () => {
-    // The CLI is spawned via execve, not /bin/sh, so the banner
-    // must NOT be shell-escaped. Round-trip a banner full of
-    // metachars to lock that down.
-    const banner = `$VAR \`backtick\` && echo "x" | cat ; rm -rf / # comment`;
-    const args = buildProjectClaudeCliArgs({ systemPromptAppend: banner });
-    const idx = args.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0);
-    assert.strictEqual(args[idx + 1], banner);
-  });
-
-  it('treats undefined and empty-string banners identically — flag omitted', () => {
-    const fromUndefined = buildProjectClaudeCliArgs({});
-    const fromEmpty = buildProjectClaudeCliArgs({ systemPromptAppend: '' });
-    assert.ok(!fromUndefined.includes('--append-system-prompt'));
-    assert.ok(!fromEmpty.includes('--append-system-prompt'));
-  });
-
-  it('--append-system-prompt comes after the fixed Slack-mode flags', () => {
-    // Ordering matters for human readability of the argv when it
-    // shows up in `aweek serve` logs / debug traces. Lock it down
-    // so a future refactor that re-orders the args (e.g. to put
-    // --model first) doesn't accidentally interleave the banner
-    // between --print and --output-format.
-    const args = buildProjectClaudeCliArgs({
-      systemPromptAppend: 'banner',
-      resumeSessionId: 'sess-1',
-    });
-    const printIdx = args.indexOf('--print');
-    const ofIdx = args.indexOf('--output-format');
-    const verboseIdx = args.indexOf('--verbose');
-    const dskipIdx = args.indexOf('--dangerously-skip-permissions');
-    const appendIdx = args.indexOf('--append-system-prompt');
-    assert.ok(printIdx >= 0 && ofIdx >= 0 && verboseIdx >= 0 && dskipIdx >= 0 && appendIdx >= 0);
-    assert.ok(appendIdx > printIdx, '--append-system-prompt after --print');
-    assert.ok(appendIdx > ofIdx, '--append-system-prompt after --output-format');
-    assert.ok(appendIdx > verboseIdx, '--append-system-prompt after --verbose');
-    assert.ok(
-      appendIdx > dskipIdx,
-      '--append-system-prompt after --dangerously-skip-permissions',
-    );
-  });
-
-  // ----- spawnProjectClaudeSession argv passthrough -------------------
-
-  /**
-   * Local mock factory for this block — a minimal spawn that records
-   * the argv it was invoked with and auto-closes cleanly. The
-   * `spawnProjectClaudeSession` describe above already has a richer
-   * helper but it lives in scope of that describe; mirroring a tiny
-   * version here keeps the Sub-AC 5 contract self-contained.
-   */
-  function makeArgvSpyMockSpawn(): { spawnFn: SpawnFn; lastArgs: () => ReadonlyArray<string> | null } {
+  it('spawnProjectClaudeSession prepends the Slack banner to the positional prompt once', async () => {
+    const { SLACK_SYSTEM_PROMPT_BANNER } = await import('../serve/slack-bridge.js');
     let lastArgs: ReadonlyArray<string> | null = null;
     const spawnFn = ((_cmd: string, args: ReadonlyArray<string>) => {
       lastArgs = args;
       const child = new EventEmitter() as EventEmitter & {
         stdout: Readable;
         stderr: Readable;
-        stdin: Writable;
         kill: () => boolean;
         killed: boolean;
       };
       child.stdout = new Readable({ read() {} });
       child.stderr = new Readable({ read() {} });
-      child.stdin = new Writable({ write(_c, _e, cb) { cb(); } });
       child.killed = false;
       child.kill = () => { child.killed = true; return true; };
       setImmediate(() => {
-        (child.stdout as Readable).push(null);
-        (child.stderr as Readable).push(null);
+        child.stdout.push(null);
+        child.stderr.push(null);
         setImmediate(() => child.emit('close', 0));
       });
       return child;
     }) as unknown as SpawnFn;
-    return { spawnFn, lastArgs: () => lastArgs };
-  }
 
-  it('spawnProjectClaudeSession with the SLACK_SYSTEM_PROMPT_BANNER passes one --append-system-prompt pair to spawn', async () => {
-    const { SLACK_SYSTEM_PROMPT_BANNER } = await import(slackBridgeModule);
-    const { spawnFn, lastArgs } = makeArgvSpyMockSpawn();
     const result = await spawnProjectClaudeSession({
       cwd: '/x',
       prompt: 'hi',
       systemPromptAppend: SLACK_SYSTEM_PROMPT_BANNER,
       spawnFn,
     });
-    const args = lastArgs();
-    assert.ok(args, 'spawn was called');
-    const idx = args!.indexOf('--append-system-prompt');
-    assert.ok(idx >= 0, '--append-system-prompt must appear in argv');
-    assert.strictEqual(
-      args![idx + 1],
-      SLACK_SYSTEM_PROMPT_BANNER,
-      'the SLACK_SYSTEM_PROMPT_BANNER reaches spawn argv verbatim',
+
+    assert.ok(lastArgs, 'spawn was called');
+    assert.ok(!lastArgs!.includes('--append-system-prompt'));
+    assert.equal(
+      lastArgs![lastArgs!.length - 1],
+      `${SLACK_SYSTEM_PROMPT_BANNER}
+
+hi`,
     );
-    const occurrences = args!.filter((a) => a === '--append-system-prompt');
-    assert.equal(occurrences.length, 1, 'no duplication of the banner flag');
-    // Result.cliArgs should be the same argv that hit spawn.
-    assert.deepEqual(result.cliArgs, args);
+    assert.deepEqual(result.cliArgs, lastArgs);
   });
 
-  it('spawnProjectClaudeSession with NO banner does NOT include --append-system-prompt', async () => {
-    const { spawnFn, lastArgs } = makeArgvSpyMockSpawn();
-    await spawnProjectClaudeSession({
-      cwd: '/x',
-      prompt: 'hi',
-      spawnFn,
-    });
-    const args = lastArgs();
-    assert.ok(args);
-    assert.ok(
-      !args!.includes('--append-system-prompt'),
-      'absent banner means absent flag — no empty-string fallthrough',
-    );
-  });
+  it('spawnProjectClaudeSession without a banner uses the prompt unchanged', async () => {
+    let lastArgs: ReadonlyArray<string> | null = null;
+    const spawnFn = ((_cmd: string, args: ReadonlyArray<string>) => {
+      lastArgs = args;
+      const child = new EventEmitter() as EventEmitter & {
+        stdout: Readable;
+        stderr: Readable;
+        kill: () => boolean;
+        killed: boolean;
+      };
+      child.stdout = new Readable({ read() {} });
+      child.stderr = new Readable({ read() {} });
+      child.killed = false;
+      child.kill = () => { child.killed = true; return true; };
+      setImmediate(() => {
+        child.stdout.push(null);
+        child.stderr.push(null);
+        setImmediate(() => child.emit('close', 0));
+      });
+      return child;
+    }) as unknown as SpawnFn;
 
-  it('spawnProjectClaudeSession with an empty-string banner ALSO omits --append-system-prompt', async () => {
-    const { spawnFn, lastArgs } = makeArgvSpyMockSpawn();
-    await spawnProjectClaudeSession({
-      cwd: '/x',
-      prompt: 'hi',
-      systemPromptAppend: '',
-      spawnFn,
-    });
-    const args = lastArgs();
-    assert.ok(args);
-    assert.ok(
-      !args!.includes('--append-system-prompt'),
-      'empty-string banner is treated identically to undefined',
-    );
+    await spawnProjectClaudeSession({ cwd: '/x', prompt: 'hi', spawnFn });
+    assert.ok(lastArgs);
+    assert.equal(lastArgs![lastArgs!.length - 1], 'hi');
   });
 });

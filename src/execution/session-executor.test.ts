@@ -4,7 +4,7 @@
  * The executor is a thin integrator around cli-session's subagent-first
  * `launchSession(agentId, subagentRef, task, opts)` API. Identity (name,
  * role, system prompt, model, tools, skills) is owned by the subagent
- * `.claude/agents/<slug>.md` file, so these tests pass a subagent slug
+ * `.opencode/agent/<slug>.md` file, so these tests pass a subagent slug
  * string rather than an identity object.
  */
 import { describe, it, beforeEach } from 'node:test';
@@ -196,7 +196,7 @@ describe('executeSessionWithTracking', () => {
     assert.equal(result.tokenUsage.costUsd, 0.08);
   });
 
-  it('invokes claude CLI with --agent <slug> (no --system-prompt)', async () => {
+  it('invokes OpenCode CLI with --agent <slug> (no --system-prompt)', async () => {
     const mockSpawn = createMockSpawn({ stdout: makeCliOutput() });
 
     await executeSessionWithTracking(
@@ -212,7 +212,7 @@ describe('executeSessionWithTracking', () => {
     const agentIdx = args.indexOf('--agent');
     assert.ok(agentIdx >= 0);
     assert.equal(args[agentIdx + 1], 'marketer');
-    assert.ok(args.includes('--append-system-prompt'));
+    assert.ok(!args.includes('--append-system-prompt'));
     assert.ok(!args.includes('--system-prompt'));
   });
 
@@ -540,9 +540,7 @@ describe('executeSessionWithTracking', () => {
     const call = mockSpawn.lastCall();
     assert.ok(call);
     const args = call.args;
-    const appendIdx = args.indexOf('--append-system-prompt');
-    assert.ok(appendIdx >= 0);
-    const runtimeContext = args[appendIdx + 1];
+    const runtimeContext = args[args.length - 1];
     assert.ok(
       runtimeContext.includes('### Artifact Directory'),
       'runtime context should include the Artifact Directory section',
@@ -646,9 +644,7 @@ describe('executeSessionWithTracking', () => {
     const call = mockSpawn.lastCall();
     assert.ok(call);
     const args = call.args;
-    const appendIdx = args.indexOf('--append-system-prompt');
-    assert.ok(appendIdx >= 0);
-    const runtimeContext = args[appendIdx + 1];
+    const runtimeContext = args[args.length - 1];
     assert.ok(
       !runtimeContext.includes('### Artifact Directory'),
       'runtime context must not advertise an artifact directory when none exists',

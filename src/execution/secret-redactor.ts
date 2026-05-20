@@ -1,7 +1,7 @@
 /**
  * Best-effort secret redactor for CLI execution-log lines.
  *
- * Applied as each stream-json line comes out of the Claude Code CLI before
+ * Applied as each stream-json line comes out of the OpenCode CLI before
  * it's persisted to `.aweek/agents/<slug>/executions/<taskId>-<executionId>.jsonl`.
  * Catches common API-key shapes (OpenAI, Anthropic, GitHub, AWS, Google, Slack,
  * generic Bearer tokens) and obvious `NAME=value` envvar-style secrets.

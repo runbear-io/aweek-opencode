@@ -279,7 +279,7 @@ export function buildTaskPrompt(task: TaskContext | null | undefined): string {
  * - `--format json` emits machine-readable events/results.
  * - `--agent REF` selects the OpenCode agent defined by
  *   `.opencode/agent/<REF>.md`.
- * - OpenCode does not expose Claude Code's `--append-system-prompt`, so the
+ * - OpenCode does not expose OpenCode's `--append-system-prompt`, so the
  *   aweek runtime context is prepended to the positional task prompt.
  */
 export function buildCliArgs(
