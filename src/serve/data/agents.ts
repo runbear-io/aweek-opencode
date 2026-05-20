@@ -10,7 +10,7 @@
  *   - `UsageStore.weeklyTotal` → `src/storage/usage-store.js`
  *   - `loadConfig` → `src/storage/config-store.js`
  *   - `readSubagentIdentity` → `src/subagents/subagent-file.js`
- *     (reads `.claude/agents/<slug>.md` — existing identity primitive)
+ *     (reads `.opencode/agent/<slug>.md` — existing identity primitive)
  *
  * Shape returned by `gatherAgentsList`:
  *   [{ slug, name, description, missing, status,
@@ -223,7 +223,7 @@ export interface AgentProfile {
 /**
  * Gather a single agent's profile payload for the SPA Profile tab.
  *
- * Combines identity (from `.claude/agents/<slug>.md` via
+ * Combines identity (from `.opencode/agent/<slug>.md` via
  * `readSubagentIdentity`), scheduling metadata (from `AgentStore` via
  * `listAllAgents`), and weekly budget (from `UsageStore.weeklyTotal`).
  *

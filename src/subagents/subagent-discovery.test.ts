@@ -31,7 +31,7 @@ import { createAgentConfig } from '../models/agent.js';
 import type { Agent } from '../schemas/agent.js';
 
 /**
- * Write a user-level subagent .md file under `<userHome>/.claude/agents/`.
+ * Write a user-level subagent .md file under `<userHome>/.opencode/agent/`.
  * Mirrors `writeSubagentFile` but targets the user scope, which has no
  * public helper (aweek never writes to user-level at runtime — this is a
  * test fixture only).
@@ -41,7 +41,7 @@ async function writeUserSubagent(
   slug: string,
   description: string = 'Test',
 ): Promise<void> {
-  const dir = join(userHome, '.claude', 'agents');
+  const dir = join(userHome, '.config', 'opencode', 'agent');
   await mkdir(dir, { recursive: true });
   const body = `---\nname: ${slug}\ndescription: ${description}\n---\n\nHi.\n`;
   await writeFile(join(dir, `${slug}.md`), body, 'utf8');
@@ -65,24 +65,24 @@ async function writeHiredAgent(
 }
 
 describe('subagent-discovery — resolveUserSubagentsDir + userSubagentFilePath', () => {
-  it('composes <userHome>/.claude/agents when userHome is supplied', () => {
+  it('composes <userHome>/.opencode/agent when userHome is supplied', () => {
     const dir = resolveUserSubagentsDir({ userHome: '/tmp/fake-home' });
-    assert.equal(dir, '/tmp/fake-home/.claude/agents');
+    assert.equal(dir, '/tmp/fake-home/.config/opencode/agent');
   });
 
   it('composes the .md file path from slug + userHome', () => {
     const path = userSubagentFilePath('writer', { userHome: '/tmp/fake-home' });
-    assert.equal(path, '/tmp/fake-home/.claude/agents/writer.md');
+    assert.equal(path, '/tmp/fake-home/.config/opencode/agent/writer.md');
   });
 
   it('falls back to os.homedir() when no userHome is supplied', () => {
     // We don't assert the exact path (it's machine-dependent) but it must be
-    // absolute and end with `.claude/agents`.
+    // absolute and end with `.opencode/agent`.
     const dir = resolveUserSubagentsDir();
     assert.ok(dir.startsWith('/') || /^[A-Za-z]:/.test(dir), 'dir should be absolute');
     assert.ok(
-      dir.endsWith('/.claude/agents') || dir.endsWith('\\.claude\\agents'),
-      'dir should end with .claude/agents',
+      dir.endsWith('/.config/opencode/agent') || dir.endsWith('\\.config\\opencode\\agent'),
+      'dir should end with .opencode/agent',
     );
   });
 });
@@ -99,10 +99,10 @@ describe('subagent-discovery — listUserSubagentSlugs', () => {
   });
 
   afterEach(async () => {
-    await rm(join(userHome, '.claude'), { recursive: true, force: true });
+    await rm(join(userHome, '.config'), { recursive: true, force: true });
   });
 
-  it('returns an empty array when ~/.claude/agents does not exist', async () => {
+  it('returns an empty array when ~/.opencode/agent does not exist', async () => {
     const slugs = await listUserSubagentSlugs({ userHome });
     assert.deepEqual(slugs, []);
   });
@@ -117,7 +117,7 @@ describe('subagent-discovery — listUserSubagentSlugs', () => {
   });
 
   it('ignores non-.md files and files with invalid slug basenames', async () => {
-    const dir = join(userHome, '.claude', 'agents');
+    const dir = join(userHome, '.config', 'opencode', 'agent');
     await mkdir(dir, { recursive: true });
 
     await writeUserSubagent(userHome, 'valid-one');
@@ -147,9 +147,9 @@ describe('subagent-discovery — discoverSubagents', () => {
   });
 
   afterEach(async () => {
-    await rm(join(projectDir, '.claude'), { recursive: true, force: true });
+    await rm(join(projectDir, '.opencode'), { recursive: true, force: true });
     await rm(join(projectDir, '.aweek'), { recursive: true, force: true });
-    await rm(join(userHome, '.claude'), { recursive: true, force: true });
+    await rm(join(userHome, '.config'), { recursive: true, force: true });
   });
 
   it('returns an empty array when both scopes are empty', async () => {
@@ -178,7 +178,7 @@ describe('subagent-discovery — discoverSubagents', () => {
     assert.equal(out[0].slug, 'writer');
     assert.equal(out[0].scope, PROJECT_SUBAGENT_SCOPE);
     assert.equal(out[0].hired, false);
-    assert.ok(out[0].path.endsWith('/.claude/agents/writer.md'));
+    assert.ok(out[0].path.endsWith('/.opencode/agent/writer.md'));
   });
 
   it('returns user-scope entries with scope="user"', async () => {
@@ -222,7 +222,7 @@ describe('subagent-discovery — discoverSubagents', () => {
   });
 
   it('project scope wins when the same slug exists in both scopes', async () => {
-    // Claude Code resolves `--agent SLUG` in project-over-user order, so
+    // OpenCode resolves `--agent SLUG` in project-over-user order, so
     // discovery must surface the project entry (the one the heartbeat will
     // actually invoke) when slugs collide.
     await writeUserSubagent(userHome, 'writer', 'USER writer');

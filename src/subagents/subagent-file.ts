@@ -275,7 +275,7 @@ function yamlQuoteIfNeeded(value: unknown): string {
  * Build the minimal OpenCode agent markdown document.
  *
  * Frontmatter carries the fields the OpenCode loader needs for a file-based
- * subagent — `description` and `mode: subagent`. Optional fields (`model`,
+ * subagent — `name`, `description`, and `mode: subagent`. Optional fields (`model`,
  * `permission`, `tools`, skills, MCP servers) are intentionally omitted so the
  * emitted file is the absolute minimum. Users who want to override any of
  * those open the `.md` file and hand-edit it; the aweek wizard deliberately
@@ -295,6 +295,7 @@ export function buildSubagentMarkdown({
     .replace(/\s+$/, '');
   return [
     '---',
+    `name: ${yamlQuoteIfNeeded(name)}`,
     `description: ${yamlQuoteIfNeeded(description)}`,
     'mode: subagent',
     '---',

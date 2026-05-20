@@ -1,8 +1,8 @@
 /**
- * Tests for subagent-file.ts — minimal Claude Code subagent `.md` primitives.
+ * Tests for subagent-file.ts — minimal OpenCode subagent `.md` primitives.
  *
  * The create-new path of the hire wizard (see hire-create-new.js) writes
- * exactly one file: `.claude/agents/<slug>.md`, with minimal frontmatter
+ * exactly one file: `.opencode/agent/<slug>.md`, with minimal frontmatter
  * (`name` + `description`) and the system prompt as the body. These tests
  * lock that contract down so the behaviour can't silently regress if the
  * wizard or the heartbeat reads the file later.
@@ -39,25 +39,25 @@ import type {
 describe('subagent-file — path helpers', () => {
   it('SUBAGENTS_DIR_RELATIVE points at the project-level subagent dir', () => {
     // The whole refactor hinges on project-level writes only; lock the
-    // relative path in so nobody changes it to `~/.claude/agents` later.
-    assert.equal(SUBAGENTS_DIR_RELATIVE, join('.claude', 'agents'));
+    // relative path in so nobody changes it to `~/.opencode/agent` later.
+    assert.equal(SUBAGENTS_DIR_RELATIVE, join('.opencode', 'agent'));
   });
 
   it('resolveSubagentsDir uses cwd by default', () => {
-    assert.equal(resolveSubagentsDir(), resolve(process.cwd(), '.claude', 'agents'));
+    assert.equal(resolveSubagentsDir(), resolve(process.cwd(), '.opencode', 'agent'));
   });
 
   it('resolveSubagentsDir honours an explicit project override', () => {
     assert.equal(
       resolveSubagentsDir('/tmp/project'),
-      resolve('/tmp/project', '.claude', 'agents'),
+      resolve('/tmp/project', '.opencode', 'agent'),
     );
   });
 
   it('subagentFilePath joins slug + .md onto the subagent dir', () => {
     assert.equal(
       subagentFilePath('content-writer', '/tmp/project'),
-      resolve('/tmp/project', '.claude', 'agents', 'content-writer.md'),
+      resolve('/tmp/project', '.opencode', 'agent', 'content-writer.md'),
     );
   });
 });
@@ -219,7 +219,7 @@ describe('subagent-file — filesystem operations', () => {
   });
 
   afterEach(async () => {
-    // Reset the .claude/agents dir between tests so each one starts clean.
+    // Reset the .opencode/agent dir between tests so each one starts clean.
     await rm(join(tmpDir, '.claude'), { recursive: true, force: true });
   });
 
@@ -238,7 +238,7 @@ describe('subagent-file — filesystem operations', () => {
     assert.equal(await subagentFileExists('writer', tmpDir), true);
   });
 
-  it('writeSubagentFile creates .claude/agents/ recursively', async () => {
+  it('writeSubagentFile creates .opencode/agent/ recursively', async () => {
     const result = await writeSubagentFile({
       slug: 'fresh',
       description: 'Fresh install',
@@ -246,7 +246,7 @@ describe('subagent-file — filesystem operations', () => {
       projectDir: tmpDir,
     });
     assert.equal(result.success, true);
-    const dirStat = await stat(join(tmpDir, '.claude', 'agents'));
+    const dirStat = await stat(join(tmpDir, '.opencode', 'agent'));
     assert.ok(dirStat.isDirectory());
   });
 
@@ -266,6 +266,7 @@ describe('subagent-file — filesystem operations', () => {
         '---',
         'name: minimal',
         'description: Minimal frontmatter test',
+        'mode: subagent',
         '---',
         '',
         'You are minimal.',
@@ -316,7 +317,7 @@ describe('subagent-file — filesystem operations', () => {
     assert.equal(await subagentFileExists('Bad Slug', tmpDir), false);
   });
 
-  it('writes ONLY to the given projectDir — never to ~/.claude/agents', async () => {
+  it('writes ONLY to the given projectDir — never to ~/.opencode/agent', async () => {
     // Smoke test: the function must never resolve its target outside the
     // provided projectDir. We verify by writing into a sandbox and confirming
     // the absolute path is a child of tmpDir.
@@ -474,7 +475,7 @@ describe('subagent-file — readSubagentIdentity', () => {
     assert.equal(identity.description, '');
     // path is still resolved so callers can show the user where the file
     // *should* have been — useful for missing-marker output.
-    assert.ok(identity.path.endsWith(join('.claude', 'agents', 'ghost.md')));
+    assert.ok(identity.path.endsWith(join('.opencode', 'agent', 'ghost.md')));
   });
 
   it('returns the live name and description when the .md exists', async () => {
@@ -521,7 +522,7 @@ describe('subagent-file — readSubagentIdentity', () => {
   });
 
   it('picks up edits made directly to the .md file', async () => {
-    const dir = join(tmpDir, '.claude', 'agents');
+    const dir = join(tmpDir, '.opencode', 'agent');
     await mkdir(dir, { recursive: true });
     // Hand-write a .md that uses an arbitrary display name (not the slug),
     // to prove we're reading frontmatter — not guessing from the filename.
@@ -545,8 +546,8 @@ describe('subagent-file — readSubagentIdentity', () => {
 // ---------------------------------------------------------------------------
 // AC 5 helpers: userSubagentFilePath + resolveSubagentFile
 //
-// Claude Code resolves a subagent in BOTH `<project>/.claude/agents/<slug>.md`
-// (project-level, authoritative) AND `~/.claude/agents/<slug>.md` (user-level
+// OpenCode resolves a subagent in BOTH `<project>/.opencode/agent/<slug>.md`
+// (project-level, authoritative) AND `~/.opencode/agent/<slug>.md` (user-level
 // global fallback). The heartbeat must respect that same lookup order — if
 // either location has the .md, the session is spawnable; only when BOTH are
 // missing does the heartbeat auto-pause the agent with
@@ -554,18 +555,18 @@ describe('subagent-file — readSubagentIdentity', () => {
 // ---------------------------------------------------------------------------
 
 describe('subagent-file — userSubagentFilePath', () => {
-  it('points at ~/.claude/agents/<slug>.md under the supplied home dir', () => {
+  it('points at ~/.opencode/agent/<slug>.md under the supplied home dir', () => {
     assert.equal(
       userSubagentFilePath('writer', '/tmp/fake-home'),
-      join('/tmp/fake-home', '.claude', 'agents', 'writer.md'),
+      join('/tmp/fake-home', '.config', 'opencode', 'agent', 'writer.md'),
     );
   });
 
   it('falls back to os.homedir() when home is omitted', () => {
     const path = userSubagentFilePath('writer');
     // os.homedir() is non-empty on every platform we support; just make sure
-    // we appended `.claude/agents/<slug>.md` to it.
-    assert.match(path, /\/\.claude\/agents\/writer\.md$/);
+    // we appended `.opencode/agent/<slug>.md` to it.
+    assert.match(path, /\/\.config\/opencode\/agent\/writer\.md$/);
   });
 });
 
@@ -584,18 +585,18 @@ describe('subagent-file — resolveSubagentFile', () => {
   });
 
   afterEach(async () => {
-    await rm(join(projectDir, '.claude'), { recursive: true, force: true });
-    await rm(join(homeDir, '.claude'), { recursive: true, force: true });
+    await rm(join(projectDir, '.opencode'), { recursive: true, force: true });
+    await rm(join(homeDir, '.config'), { recursive: true, force: true });
   });
 
   async function writeProject(slug: string): Promise<void> {
-    const dir = join(projectDir, '.claude', 'agents');
+    const dir = join(projectDir, '.opencode', 'agent');
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, `${slug}.md`), '---\nname: x\n---\n', 'utf8');
   }
 
   async function writeUser(slug: string): Promise<void> {
-    const dir = join(homeDir, '.claude', 'agents');
+    const dir = join(homeDir, '.config', 'opencode', 'agent');
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, `${slug}.md`), '---\nname: x\n---\n', 'utf8');
   }
@@ -607,8 +608,8 @@ describe('subagent-file — resolveSubagentFile', () => {
     });
     assert.equal(result.exists, false);
     assert.equal(result.location, null);
-    assert.equal(result.projectPath, join(projectDir, '.claude', 'agents', 'writer.md'));
-    assert.equal(result.userPath, join(homeDir, '.claude', 'agents', 'writer.md'));
+    assert.equal(result.projectPath, join(projectDir, '.opencode', 'agent', 'writer.md'));
+    assert.equal(result.userPath, join(homeDir, '.config', 'opencode', 'agent', 'writer.md'));
   });
 
   it('returns location=project when only the project-level .md exists', async () => {
@@ -655,7 +656,7 @@ describe('subagent-file — resolveSubagentFile', () => {
 //     whitespace, internal blank lines).
 //
 // These branches are exercised the moment a user hand-edits
-// `.claude/agents/<slug>.md` between heartbeats, so they need coverage even
+// `.opencode/agent/<slug>.md` between heartbeats, so they need coverage even
 // though the wizard itself never produces them.
 // ---------------------------------------------------------------------------
 
@@ -920,7 +921,7 @@ describe('subagent-file — writeSubagentFile + parser round-trip', () => {
 
 describe('subagent-file — subagentFilePath (cwd default)', () => {
   it('falls back to process.cwd() when projectDir is omitted', () => {
-    const expected = resolve(process.cwd(), '.claude', 'agents', 'writer.md');
+    const expected = resolve(process.cwd(), '.opencode', 'agent', 'writer.md');
     assert.equal(subagentFilePath('writer'), expected);
   });
 });
