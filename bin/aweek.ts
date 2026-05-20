@@ -50,15 +50,15 @@ const command: string | undefined = args[0];
 
 if (!command || command === '--help' || command === '-h') {
   console.log(`
-aweek — Claude Code agent scheduler
+aweek-opencode — OpenCode agent scheduler
 
 Usage:
-  aweek heartbeat <agentId>     Run heartbeat tick for a single agent
-  aweek heartbeat --all         Run heartbeat tick for all agents
-  aweek exec <module> <fn>      Invoke a skill export with JSON in/out
-  aweek json <op> ...           Tiny JSON helper for skill bash glue
-  aweek serve                   Launch local read-only dashboard (HTTP)
-  aweek --help                  Show this help
+  aweek-opencode heartbeat <agentId>     Run heartbeat tick for a single agent
+  aweek-opencode heartbeat --all         Run heartbeat tick for all agents
+  aweek-opencode exec <module> <fn>      Invoke a skill export with JSON in/out
+  aweek-opencode json <op> ...           Tiny JSON helper for skill bash glue
+  aweek-opencode serve                   Launch local read-only dashboard (HTTP)
+  aweek-opencode --help                  Show this help
 
 Options:
   --project-dir <dir>           Project root directory (default: cwd)
