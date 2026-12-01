@@ -19,7 +19,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
 
@@ -36,6 +36,14 @@ jobs:
             exit 1
           fi
 
+      # Trusted publishing (OIDC): npm mints a short-lived credential from the
+      # `id-token: write` permission above and exchanges it with the registry,
+      # so no long-lived NPM_TOKEN secret is needed. Requires npm >= 11.5.1,
+      # bundled with Node 24 (matching .nvmrc), and automatically generates
+      # provenance attestations.
+      #
+      # One-time setup on npmjs.com is required before the first tag publish:
+      # on the `aweek-opencode` package -> Settings -> Trusted Publisher, add
+      # this GitHub workflow (repo `runbear-io/aweek-opencode`, workflow
+      # `release.yml`).
       - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
